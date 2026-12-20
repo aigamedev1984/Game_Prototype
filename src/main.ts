@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import './style.css';
+import { createThirdPersonCamera } from './camera';
+import { GAME_CONFIG } from './config';
+import { createPlayer } from './player';
 import { createTerrain } from './terrain';
 
 function startGame(): void {
@@ -13,9 +16,6 @@ function startGame(): void {
     scene.fog = new THREE.Fog(skyColor, 380, 1100);
 
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1800);
-    camera.position.set(0, 145, 205);
-    camera.lookAt(0, 8, 0);
-
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
@@ -29,21 +29,62 @@ function startGame(): void {
     sun.position.set(-300, 500, 250);
     scene.add(sun);
 
-    const terrain = createTerrain();
-    scene.add(terrain);
+    scene.add(createTerrain());
+    const player = createPlayer();
+    scene.add(player.object);
+    const cameraController = createThirdPersonCamera(camera, renderer.domElement);
 
+    const hint = document.createElement('div');
+    hint.className = 'game-controls';
+    hint.textContent = 'WASD move · Click to capture mouse · Mouse look · Esc release';
+    mount.appendChild(hint);
+
+    const keys = new Set<string>();
+    const movementKeys = new Set([
+      'KeyW', 'KeyA', 'KeyS', 'KeyD',
+      'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight',
+    ]);
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (movementKeys.has(event.code)) {
+        event.preventDefault();
+        keys.add(event.code);
+      }
+    };
+    const handleKeyUp = (event: KeyboardEvent): void => keys.delete(event.code);
+    const clearKeys = (): void => keys.clear();
     const resize = (): void => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', clearKeys);
     window.addEventListener('resize', resize);
 
-    const render = (): void => {
+    let animationFrame = 0;
+    let previousTime = 0;
+    const render = (time: number): void => {
+      const delta = previousTime === 0 ? 0 : Math.min((time - previousTime) / 1000, 0.05);
+      previousTime = time;
+      player.update(delta, keys, cameraController.yaw);
+      cameraController.update(player.object, delta);
       renderer.render(scene, camera);
-      requestAnimationFrame(render);
+      animationFrame = window.requestAnimationFrame(render);
     };
-    render();
+    animationFrame = window.requestAnimationFrame(render);
+
+    const cleanup = (): void => {
+      window.cancelAnimationFrame(animationFrame);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', clearKeys);
+      window.removeEventListener('resize', resize);
+      cameraController.dispose();
+      renderer.dispose();
+    };
+    window.addEventListener('pagehide', cleanup, { once: true });
   } catch (error) {
     console.error('Game startup failed. Check that this browser supports WebGL 2.', error);
     mount.innerHTML = '<p class="startup-error">Unable to start the 3D scene. Please enable hardware acceleration and reload.</p>';
