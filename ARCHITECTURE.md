@@ -6,15 +6,17 @@
 - `index.html` — browser document and game mount element.
 - `vite.config.ts` — Vite build settings and the GitHub Pages repository base path.
 - `tsconfig.json` — strict TypeScript compiler settings.
-- `src/config.ts` — shared game configuration; the world seed is `24681357`.
-- `src/main.ts` — creates the Three.js scene, camera, renderer, basic lights, resize handling, and render loop.
-- `src/style.css` — full-window canvas layout and startup error styling.
 - `.github/workflows/deploy.yml` — builds the project and deploys `dist/` to GitHub Pages when `main` is updated.
+
+## Part 2: procedural terrain
+
+- `src/config.ts` — world seed, 1,000 m world size, 100 m chunk size, and terrain mesh resolution.
+- `src/noise.ts` — deterministic seeded value-noise sampler combining broad hills and surface detail.
+- `src/terrain.ts` — creates 100 terrain chunks with shared height sampling, vertex colors, and computed normals.
+- `src/main.ts` — initializes the Three.js scene, atmospheric fog, lighting, terrain, resize handling, and render loop.
 
 ## Planned milestone modules
 
-- `src/noise.ts` — deterministic seeded noise helpers (Part 2).
-- `src/terrain.ts` — chunked heightmap terrain generation (Part 2).
 - `src/player.ts` — placeholder character and keyboard movement (Part 3).
 - `src/camera.ts` — third-person mouse camera (Part 3).
 - `src/hud.ts` — FPS and seed display (Part 4).
