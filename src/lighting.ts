@@ -29,6 +29,13 @@ export function createDayNightLighting(scene: THREE.Scene) {
   const hemiSky = new THREE.Color();
   const hemiGround = new THREE.Color();
   const sunColor = new THREE.Color();
+  const nextColor = new THREE.Color();
+
+  const blendColor = (target: THREE.Color, fromHex: number, toHex: number, amount: number): void => {
+    target.setHex(fromHex);
+    nextColor.setHex(toHex);
+    target.lerp(nextColor, amount);
+  };
 
   const hemisphere = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
   const sun = new THREE.DirectionalLight(0xffffff, 1);
@@ -49,11 +56,11 @@ export function createDayNightLighting(scene: THREE.Scene) {
     const span = to.at - from.at;
     const amount = smoothStep(span > 0 ? (time - from.at) / span : 0);
 
-    sky.setHex(from.sky).lerp(new THREE.Color(to.sky), amount);
-    fog.setHex(from.fog).lerp(new THREE.Color(to.fog), amount);
-    hemiSky.setHex(from.hemiSky).lerp(new THREE.Color(to.hemiSky), amount);
-    hemiGround.setHex(from.hemiGround).lerp(new THREE.Color(to.hemiGround), amount);
-    sunColor.setHex(from.sun).lerp(new THREE.Color(to.sun), amount);
+    blendColor(sky, from.sky, to.sky, amount);
+    blendColor(fog, from.fog, to.fog, amount);
+    blendColor(hemiSky, from.hemiSky, to.hemiSky, amount);
+    blendColor(hemiGround, from.hemiGround, to.hemiGround, amount);
+    blendColor(sunColor, from.sun, to.sun, amount);
 
     (scene.background as THREE.Color).copy(sky);
     fogEffect.color.copy(fog);
