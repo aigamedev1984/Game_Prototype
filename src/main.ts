@@ -2,8 +2,25 @@ import * as THREE from 'three';
 import './style.css';
 import { createThirdPersonCamera } from './camera';
 import { GAME_CONFIG } from './config';
+import { createHud } from './hud';
 import { createPlayer } from './player';
 import { createTerrain } from './terrain';
+
+function disposeScene(scene: THREE.Scene): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+
+  scene.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    geometries.add(mesh.geometry);
+    const meshMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    meshMaterials.forEach((material) => materials.add(material));
+  });
+
+  geometries.forEach((geometry) => geometry.dispose());
+  materials.forEach((material) => material.dispose());
+}
 
 function startGame(): void {
   const mount = document.querySelector<HTMLDivElement>('#app');
@@ -33,6 +50,7 @@ function startGame(): void {
     const player = createPlayer();
     scene.add(player.object);
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
+    const hud = createHud(mount, GAME_CONFIG.worldSeed);
 
     const hint = document.createElement('div');
     hint.className = 'game-controls';
@@ -54,6 +72,9 @@ function startGame(): void {
       keys.delete(event.code);
     };
     const clearKeys = (): void => keys.clear();
+    const handleVisibilityChange = (): void => {
+      if (document.hidden) clearKeys();
+    };
     const resize = (): void => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -63,6 +84,7 @@ function startGame(): void {
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', clearKeys);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('resize', resize);
 
     let animationFrame = 0;
@@ -72,19 +94,29 @@ function startGame(): void {
       previousTime = time;
       player.update(delta, keys, cameraController.yaw);
       cameraController.update(player.object, delta);
+      hud.update(time);
       renderer.render(scene, camera);
       animationFrame = window.requestAnimationFrame(render);
     };
     animationFrame = window.requestAnimationFrame(render);
 
+    let cleanedUp = false;
     const cleanup = (): void => {
+      if (cleanedUp) return;
+      cleanedUp = true;
       window.cancelAnimationFrame(animationFrame);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', clearKeys);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('pagehide', cleanup);
       cameraController.dispose();
+      hud.dispose();
+      hint.remove();
+      disposeScene(scene);
       renderer.dispose();
+      renderer.domElement.remove();
     };
     window.addEventListener('pagehide', cleanup, { once: true });
   } catch (error) {
