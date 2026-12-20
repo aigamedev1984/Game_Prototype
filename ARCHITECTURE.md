@@ -18,9 +18,9 @@
 
 - `src/player.ts` — simple low-poly placeholder character, camera-relative WASD/arrow movement, world-edge bounds, and terrain height following.
 - `src/camera.ts` — pointer-lock mouse look and a smoothly interpolated third-person follow camera.
-- `src/main.ts` — initializes the scene, terrain, player, camera, keyboard input, resize handling, render loop, and page cleanup.
-- `src/style.css` — full-screen canvas, control hint, and startup error styling.
 
-## Planned milestone modules
+## Part 4: HUD and cleanup
 
-- `src/hud.ts` — FPS and world-seed display (Part 4).
+- `src/hud.ts` — FPS display updated twice per second and the configured world-seed display.
+- `src/main.ts` — creates and connects the scene, terrain, player, camera, HUD, input handlers, render loop, and idempotent page cleanup including GPU geometry/material disposal.
+- `src/style.css` — full-screen canvas, responsive HUD and control hint, and startup error styling.
