@@ -13,10 +13,14 @@
 - `src/config.ts` — world seed, 1,000 m world size, 100 m chunk size, and terrain mesh resolution.
 - `src/noise.ts` — deterministic seeded value-noise sampler combining broad hills and surface detail.
 - `src/terrain.ts` — creates 100 terrain chunks with shared height sampling, vertex colors, and computed normals.
-- `src/main.ts` — initializes the Three.js scene, atmospheric fog, lighting, terrain, resize handling, and render loop.
+
+## Part 3: player and camera
+
+- `src/player.ts` — simple low-poly placeholder character, camera-relative WASD/arrow movement, world-edge bounds, and terrain height following.
+- `src/camera.ts` — pointer-lock mouse look and a smoothly interpolated third-person follow camera.
+- `src/main.ts` — initializes the scene, terrain, player, camera, keyboard input, resize handling, render loop, and page cleanup.
+- `src/style.css` — full-screen canvas, control hint, and startup error styling.
 
 ## Planned milestone modules
 
-- `src/player.ts` — placeholder character and keyboard movement (Part 3).
-- `src/camera.ts` — third-person mouse camera (Part 3).
-- `src/hud.ts` — FPS and seed display (Part 4).
+- `src/hud.ts` — FPS and world-seed display (Part 4).
