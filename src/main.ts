@@ -50,7 +50,9 @@ function startGame(): void {
         keys.add(event.code);
       }
     };
-    const handleKeyUp = (event: KeyboardEvent): void => keys.delete(event.code);
+    const handleKeyUp = (event: KeyboardEvent): void => {
+      keys.delete(event.code);
+    };
     const clearKeys = (): void => keys.clear();
     const resize = (): void => {
       camera.aspect = window.innerWidth / window.innerHeight;
