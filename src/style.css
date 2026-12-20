@@ -9,7 +9,9 @@ canvas { display: block; width: 100%; height: 100%; }
   top: 16px;
   left: 16px;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  max-width: calc(100% - 32px);
   pointer-events: none;
   user-select: none;
 }
@@ -21,10 +23,11 @@ canvas { display: block; width: 100%; height: 100%; }
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 8px;
   color: #fff;
-  background: rgba(35, 48, 38, 0.78);
+  background: rgba(35, 48, 38, 0.82);
   box-shadow: 0 2px 10px rgba(20, 30, 22, 0.12);
 }
 .game-hud-seed { min-width: 138px; }
+.game-hud-inventory { min-width: 128px; gap: 5px; }
 .game-hud-label {
   color: rgba(255, 255, 255, 0.72);
   font-size: 10px;
@@ -36,6 +39,18 @@ canvas { display: block; width: 100%; height: 100%; }
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
+.game-inventory-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+}
+.game-inventory-row strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
 
 .game-controls {
   position: absolute;
@@ -43,7 +58,7 @@ canvas { display: block; width: 100%; height: 100%; }
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: calc(100% - 340px);
+  max-width: calc(100% - 420px);
   padding: 10px 14px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 8px;
@@ -55,6 +70,30 @@ canvas { display: block; width: 100%; height: 100%; }
   pointer-events: none;
   user-select: none;
 }
+.game-interaction {
+  position: absolute;
+  z-index: 3;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 11px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 9px;
+  color: #fff;
+  background: rgba(35, 48, 38, 0.88);
+  box-shadow: 0 3px 14px rgba(20, 30, 22, 0.2);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+}
+.game-interaction.is-message {
+  background: rgba(65, 56, 37, 0.92);
+}
+.game-interaction[hidden] { display: none; }
+
 .startup-error {
   position: absolute;
   inset: 1rem;
@@ -67,9 +106,10 @@ canvas { display: block; width: 100%; height: 100%; }
 }
 
 @media (max-width: 720px) {
-  .game-hud { top: 12px; left: 12px; gap: 6px; }
+  .game-hud { top: 12px; left: 12px; gap: 6px; max-width: calc(100% - 24px); }
   .game-hud-panel { min-width: 62px; padding: 8px 9px; }
   .game-hud-seed { min-width: 122px; }
+  .game-hud-inventory { min-width: 112px; }
   .game-hud-value { font-size: 14px; }
   .game-controls {
     top: auto;
@@ -77,4 +117,5 @@ canvas { display: block; width: 100%; height: 100%; }
     max-width: calc(100% - 24px);
     white-space: normal;
   }
+  .game-interaction { bottom: 64px; font-size: 13px; }
 }

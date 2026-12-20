@@ -3,6 +3,7 @@ import './style.css';
 import { createThirdPersonCamera } from './camera';
 import { GAME_CONFIG } from './config';
 import { createHud } from './hud';
+import { createInventory } from './inventory';
 import { createPlayer } from './player';
 import { createTerrain } from './terrain';
 import { createWorldObjects } from './worldObjects';
@@ -54,12 +55,14 @@ function startGame(): void {
     const player = createPlayer();
     scene.add(player.object);
     worldObjects.updateVisibility(player.object.position);
+
+    const inventory = createInventory(20);
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
-    const hud = createHud(mount, GAME_CONFIG.worldSeed);
+    const hud = createHud(mount, GAME_CONFIG.worldSeed, inventory.stackLimit);
 
     const hint = document.createElement('div');
     hint.className = 'game-controls';
-    hint.textContent = 'WASD move · E harvest nearby tree or rock · Click to capture mouse · Esc release';
+    hint.textContent = 'WASD move · E harvest · Click to capture mouse · Esc release';
     mount.appendChild(hint);
 
     const keys = new Set<string>();
@@ -72,16 +75,23 @@ function startGame(): void {
         event.preventDefault();
         if (event.repeat) return;
 
-        const result = worldObjects.harvestNearest(player.object.position);
-        if (!result) {
-          console.info('Harvest: no tree or rock is within reach.');
+        const result = worldObjects.harvestNearest(
+          player.object.position,
+          (resource) => inventory.add(resource),
+        );
+
+        if (!result) return;
+
+        if (result.inventoryFull) {
+          const resourceName = result.resource === 'wood' ? 'Wood' : 'Stone';
+          hud.showMessage(resourceName + ' full (' + inventory.getCount(result.resource)
+            + '/' + inventory.stackLimit + ').');
         } else if (result.removed) {
-          const name = result.kind === 'tree' ? 'Tree' : 'Rock';
-          console.info(name + ' removed after 3 hits. Resource ready: ' + result.resource + '.');
+          const resourceName = result.resource === 'wood' ? 'Wood' : 'Stone';
+          hud.showMessage('+1 ' + resourceName);
         } else {
-          const name = result.kind === 'tree' ? 'Tree' : 'Rock';
-          const hitsDone = 3 - result.hitsRemaining;
-          console.info(name + ' hit (' + hitsDone + '/3). ' + result.hitsRemaining + ' hit(s) remaining.');
+          const objectName = result.kind === 'tree' ? 'Tree' : 'Rock';
+          hud.showMessage(objectName + ' hit · ' + (3 - result.hitsRemaining) + '/3');
         }
         return;
       }
@@ -118,7 +128,15 @@ function startGame(): void {
       player.update(delta, keys, cameraController.yaw);
       worldObjects.updateVisibility(player.object.position);
       cameraController.update(player.object, delta);
-      hud.update(time);
+
+      const target = worldObjects.getNearestHarvestable(player.object.position);
+      hud.update(
+        time,
+        inventory.getCount('wood'),
+        inventory.getCount('stone'),
+        target,
+      );
+
       renderer.render(scene, camera);
       animationFrame = window.requestAnimationFrame(render);
     };

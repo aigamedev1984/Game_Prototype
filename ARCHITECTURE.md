@@ -15,14 +15,18 @@
 - \`src/terrain.ts\` — creates 100 heightmap terrain chunks with vertex colors and computed normals.
 - \`src/player.ts\` — low-poly placeholder character, camera-relative WASD/arrow movement, world-edge bounds, and terrain height following.
 - \`src/camera.ts\` — pointer-lock mouse look and a smoothly interpolated third-person follow camera.
-- \`src/hud.ts\` — FPS display updated twice per second and the configured world-seed display.
-- \`src/main.ts\` — creates and connects the scene, terrain, world objects, player, camera, HUD, input handlers, render loop, and page cleanup including GPU geometry/material disposal.
-- \`src/style.css\` — full-screen canvas, responsive FPS/seed HUD and control hint, and startup error styling.
+- \`src/hud.ts\` — FPS and world-seed display, inventory counts, nearby harvesting prompt, and brief action messages.
+- \`src/main.ts\` — creates and connects the scene, terrain, world objects, player, camera, inventory, HUD, input handlers, render loop, and page cleanup including GPU geometry/material disposal.
+- \`src/style.css\` — full-screen canvas, responsive FPS/seed/inventory HUD, control hint, interaction prompt, and startup error styling.
+- \`src/inventory.ts\` — session-only wood and stone counts, with independent stack caps of 20 items.
 
-## Milestone 2: seeded world objects and harvesting
+## Milestone 2: seeded world objects, harvesting, and inventory
 
-- \`src/worldObjects.ts\` — deterministic per-chunk placement of three stylized tree variants and low-poly rocks. Uses a seeded PRNG, noise-based tree density, slope rejection, and a clear spawn radius. Repeated objects are rendered with per-chunk \`THREE.InstancedMesh\` batches. Chunks are hidden beyond the configured player-centered view distance. Each tree or rock has its own three-hit state; the nearest object within harvesting range can be hit, and its associated trunk/canopy/rock instances are hidden after the third hit. Removed objects remain gone for the current session.
-- \`src/main.ts\` — handles non-repeating E key presses and sends them to the nearest-object harvesting check. Harvest results are reported in the browser console until the inventory and HUD feedback are added in the next replies.
-- \`src/config.ts\` — \`harvestRange\` sets the maximum player-to-object harvesting distance to 4 m.
+- \`src/worldObjects.ts\` — deterministic per-chunk placement of three stylized tree variants and low-poly rocks. Uses a seeded PRNG, noise-based tree density, slope rejection, and a clear spawn radius. Repeated objects use per-chunk \`THREE.InstancedMesh\` batches. Chunks are hidden beyond the configured player-centered view distance. Each object has a three-hit state; the nearest object within harvesting range can be hit, and its associated instances are hidden after the third successful hit. The final hit checks whether the matching inventory stack can accept the resource before removing the object.
+- \`src/inventory.ts\` — stores wood and stone counts for the current page session. Each item type has an independent maximum count of 20.
+- \`src/hud.ts\` — keeps the FPS and seed panels, adds live wood/stone counts, shows “Press E to chop” near trees and “Press E to mine” near rocks, and displays brief harvest or full-stack messages.
+- \`src/main.ts\` — connects harvesting to the inventory, updates the nearby-object prompt, and shows feedback when an item is collected or its stack is full.
 
-Inventory, resource counts, and an on-screen harvesting prompt are not implemented yet. They are reserved for the next replies.
+## Not yet implemented
+
+- Plants, food, crafting, building, health, hunger, day/night, enemies, sound, saving, gamepad, collision, and multiplayer remain out of scope.

@@ -55,13 +55,17 @@ export interface HarvestableTarget {
 export interface HarvestResult extends HarvestableTarget {
   removed: boolean;
   resource: HarvestResource;
+  inventoryFull: boolean;
 }
 
 export interface WorldObjects {
   group: THREE.Group;
   updateVisibility(position: THREE.Vector3): void;
   getNearestHarvestable(position: THREE.Vector3): HarvestableTarget | null;
-  harvestNearest(position: THREE.Vector3): HarvestResult | null;
+  harvestNearest(
+    position: THREE.Vector3,
+    addResource: (resource: HarvestResource) => boolean,
+  ): HarvestResult | null;
 }
 
 function createSeededRandom(seed: number): () => number {
@@ -369,11 +373,25 @@ export function createWorldObjects(): WorldObjects {
       };
     },
 
-    harvestNearest(position): HarvestResult | null {
+    harvestNearest(position, addResource): HarvestResult | null {
       const nearest = findNearest(position);
       if (!nearest) return null;
 
       const object = nearest.object;
+      const resource: HarvestResource = object.kind === 'tree' ? 'wood' : 'stone';
+
+      // Do not spend the final hit if the matching inventory stack is full.
+      if (object.hitsRemaining === 1 && !addResource(resource)) {
+        return {
+          kind: object.kind,
+          distance: nearest.distance,
+          hitsRemaining: object.hitsRemaining,
+          removed: false,
+          resource,
+          inventoryFull: true,
+        };
+      }
+
       object.hitsRemaining -= 1;
       const removed = object.hitsRemaining <= 0;
       if (removed) {
@@ -386,7 +404,8 @@ export function createWorldObjects(): WorldObjects {
         distance: nearest.distance,
         hitsRemaining: object.hitsRemaining,
         removed,
-        resource: object.kind === 'tree' ? 'wood' : 'stone',
+        resource,
+        inventoryFull: false,
       };
     },
   };
