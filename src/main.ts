@@ -5,6 +5,7 @@ import { GAME_CONFIG } from './config';
 import { createHud } from './hud';
 import { createPlayer } from './player';
 import { createTerrain } from './terrain';
+import { createWorldObjects } from './worldObjects';
 
 function disposeScene(scene: THREE.Scene): void {
   const geometries = new Set<THREE.BufferGeometry>();
@@ -47,8 +48,12 @@ function startGame(): void {
     scene.add(sun);
 
     scene.add(createTerrain());
+    const worldObjects = createWorldObjects();
+    scene.add(worldObjects.group);
+
     const player = createPlayer();
     scene.add(player.object);
+    worldObjects.updateVisibility(player.object.position);
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
     const hud = createHud(mount, GAME_CONFIG.worldSeed);
 
@@ -93,6 +98,7 @@ function startGame(): void {
       const delta = previousTime === 0 ? 0 : Math.min((time - previousTime) / 1000, 0.05);
       previousTime = time;
       player.update(delta, keys, cameraController.yaw);
+      worldObjects.updateVisibility(player.object.position);
       cameraController.update(player.object, delta);
       hud.update(time);
       renderer.render(scene, camera);
