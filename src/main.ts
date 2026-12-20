@@ -59,7 +59,7 @@ function startGame(): void {
 
     const hint = document.createElement('div');
     hint.className = 'game-controls';
-    hint.textContent = 'WASD move · Click to capture mouse · Mouse look · Esc release';
+    hint.textContent = 'WASD move · E harvest nearby tree or rock · Click to capture mouse · Esc release';
     mount.appendChild(hint);
 
     const keys = new Set<string>();
@@ -68,6 +68,24 @@ function startGame(): void {
       'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight',
     ]);
     const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.code === 'KeyE') {
+        event.preventDefault();
+        if (event.repeat) return;
+
+        const result = worldObjects.harvestNearest(player.object.position);
+        if (!result) {
+          console.info('Harvest: no tree or rock is within reach.');
+        } else if (result.removed) {
+          const name = result.kind === 'tree' ? 'Tree' : 'Rock';
+          console.info(name + ' removed after 3 hits. Resource ready: ' + result.resource + '.');
+        } else {
+          const name = result.kind === 'tree' ? 'Tree' : 'Rock';
+          const hitsDone = 3 - result.hitsRemaining;
+          console.info(name + ' hit (' + hitsDone + '/3). ' + result.hitsRemaining + ' hit(s) remaining.');
+        }
+        return;
+      }
+
       if (movementKeys.has(event.code)) {
         event.preventDefault();
         keys.add(event.code);

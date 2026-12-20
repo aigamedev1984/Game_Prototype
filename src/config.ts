@@ -6,4 +6,5 @@ export const GAME_CONFIG = {
   terrainSegments: 32,
   spawnClearRadius: 38,
   objectViewDistance: 260,
+  harvestRange: 4,
 } as const;

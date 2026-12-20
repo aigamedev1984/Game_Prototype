@@ -2,12 +2,42 @@ import * as THREE from 'three';
 import { GAME_CONFIG } from './config';
 import { createDensitySampler, createHeightSampler } from './noise';
 
+type HarvestableKind = 'tree' | 'rock';
+type HarvestResource = 'wood' | 'stone';
+
+interface InstanceHandle {
+  mesh: THREE.InstancedMesh;
+  index: number;
+}
+
+interface HarvestableObject {
+  kind: HarvestableKind;
+  position: THREE.Vector3;
+  hitsRemaining: number;
+  removed: boolean;
+  instances: InstanceHandle[];
+}
+
 interface TreeInstance {
-  x: number; z: number; y: number; height: number; scale: number; rotation: number; variant: number;
+  x: number;
+  z: number;
+  y: number;
+  height: number;
+  scale: number;
+  rotation: number;
+  variant: number;
+  harvestable: HarvestableObject;
 }
 
 interface RockInstance {
-  x: number; z: number; y: number; scale: number; rotationX: number; rotationY: number; rotationZ: number;
+  x: number;
+  z: number;
+  y: number;
+  scale: number;
+  rotationX: number;
+  rotationY: number;
+  rotationZ: number;
+  harvestable: HarvestableObject;
 }
 
 interface ObjectChunk {
@@ -16,9 +46,22 @@ interface ObjectChunk {
   minZ: number;
 }
 
+export interface HarvestableTarget {
+  kind: HarvestableKind;
+  distance: number;
+  hitsRemaining: number;
+}
+
+export interface HarvestResult extends HarvestableTarget {
+  removed: boolean;
+  resource: HarvestResource;
+}
+
 export interface WorldObjects {
   group: THREE.Group;
   updateVisibility(position: THREE.Vector3): void;
+  getNearestHarvestable(position: THREE.Vector3): HarvestableTarget | null;
+  harvestNearest(position: THREE.Vector3): HarvestResult | null;
 }
 
 function createSeededRandom(seed: number): () => number {
@@ -62,6 +105,21 @@ function setInstance(
   mesh.setMatrixAt(index, dummy.matrix);
 }
 
+function createHarvestable(
+  kind: HarvestableKind,
+  x: number,
+  y: number,
+  z: number,
+): HarvestableObject {
+  return {
+    kind,
+    position: new THREE.Vector3(x, y, z),
+    hitsRemaining: 3,
+    removed: false,
+    instances: [],
+  };
+}
+
 function createChunkObjects(
   chunkX: number,
   chunkZ: number,
@@ -75,6 +133,7 @@ function createChunkObjects(
   trunkMaterial: THREE.Material,
   canopyMaterials: THREE.Material[],
   rockMaterial: THREE.Material,
+  harvestables: HarvestableObject[],
 ): THREE.Group {
   const random = createSeededRandom(chunkSeed(GAME_CONFIG.worldSeed, chunkX, chunkZ));
   const trees: TreeInstance[][] = [[], [], []];
@@ -95,20 +154,30 @@ function createChunkObjects(
 
       if (random() < treeChance) {
         const variant = Math.min(2, Math.floor(random() * 3));
+        const harvestable = createHarvestable('tree', x, y, z);
+        harvestables.push(harvestable);
         trees[variant].push({
-          x: x - originX, z: z - originZ, y,
+          x: x - originX,
+          z: z - originZ,
+          y,
           height: 5 + random() * 2.8,
           scale: 0.85 + random() * 0.3,
           rotation: random() * Math.PI * 2,
           variant,
+          harvestable,
         });
       } else if (random() < 0.18) {
+        const harvestable = createHarvestable('rock', x, y, z);
+        harvestables.push(harvestable);
         rocks.push({
-          x: x - originX, z: z - originZ, y,
+          x: x - originX,
+          z: z - originZ,
+          y,
           scale: 0.45 + random() * 0.7,
           rotationX: random() * 0.35,
           rotationY: random() * Math.PI * 2,
           rotationZ: random() * 0.35,
+          harvestable,
         });
       }
     }
@@ -120,14 +189,18 @@ function createChunkObjects(
 
   if (allTrees.length > 0) {
     const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, allTrees.length);
+    trunks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     allTrees.forEach((tree, index) => {
       const trunkHeight = tree.height * 0.72;
       setInstance(
-        trunks, index, dummy,
+        trunks,
+        index,
+        dummy,
         new THREE.Vector3(tree.x, tree.y + trunkHeight * 0.5, tree.z),
         new THREE.Vector3(tree.scale, trunkHeight, tree.scale),
         new THREE.Euler(0, tree.rotation, 0),
       );
+      tree.harvestable.instances.push({ mesh: trunks, index });
     });
     trunks.instanceMatrix.needsUpdate = true;
     trunks.computeBoundingSphere();
@@ -137,17 +210,23 @@ function createChunkObjects(
   trees.forEach((variantTrees, variant) => {
     if (variantTrees.length === 0) return;
     const canopy = new THREE.InstancedMesh(
-      canopyGeometries[variant], canopyMaterials[variant], variantTrees.length,
+      canopyGeometries[variant],
+      canopyMaterials[variant],
+      variantTrees.length,
     );
+    canopy.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     variantTrees.forEach((tree, index) => {
       const radius = tree.height * (variant === 1 ? 0.25 : 0.2) * tree.scale;
       const canopyHeight = tree.height * (variant === 2 ? 0.34 : 0.62) * tree.scale;
       setInstance(
-        canopy, index, dummy,
+        canopy,
+        index,
+        dummy,
         new THREE.Vector3(tree.x, tree.y + tree.height * 0.76, tree.z),
         new THREE.Vector3(radius * (variant === 1 ? 1.25 : 1), canopyHeight, radius),
         new THREE.Euler(0, tree.rotation, 0),
       );
+      tree.harvestable.instances.push({ mesh: canopy, index });
     });
     canopy.instanceMatrix.needsUpdate = true;
     canopy.computeBoundingSphere();
@@ -156,14 +235,18 @@ function createChunkObjects(
 
   if (rocks.length > 0) {
     const rockMesh = new THREE.InstancedMesh(rockGeometry, rockMaterial, rocks.length);
+    rockMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     rocks.forEach((rock, index) => {
       const size = rock.scale;
       setInstance(
-        rockMesh, index, dummy,
+        rockMesh,
+        index,
+        dummy,
         new THREE.Vector3(rock.x, rock.y + size * 0.45, rock.z),
         new THREE.Vector3(size * 1.25, size * 0.8, size),
         new THREE.Euler(rock.rotationX, rock.rotationY, rock.rotationZ),
       );
+      rock.harvestable.instances.push({ mesh: rockMesh, index });
     });
     rockMesh.instanceMatrix.needsUpdate = true;
     rockMesh.computeBoundingSphere();
@@ -194,6 +277,7 @@ export function createWorldObjects(): WorldObjects {
   ];
   const rockMaterial = new THREE.MeshStandardMaterial({ color: 0x777b73, flatShading: true });
   const chunks: ObjectChunk[] = [];
+  const harvestables: HarvestableObject[] = [];
   const chunksPerSide = GAME_CONFIG.worldSize / GAME_CONFIG.chunkSize;
   const halfWorld = GAME_CONFIG.worldSize / 2;
 
@@ -202,9 +286,19 @@ export function createWorldObjects(): WorldObjects {
       const minX = -halfWorld + x * GAME_CONFIG.chunkSize;
       const minZ = -halfWorld + z * GAME_CONFIG.chunkSize;
       const chunk = createChunkObjects(
-        x, z, minX, minZ, sampleHeight, sampleDensity,
-        trunkGeometry, canopyGeometries, rockGeometry,
-        trunkMaterial, canopyMaterials, rockMaterial,
+        x,
+        z,
+        minX,
+        minZ,
+        sampleHeight,
+        sampleDensity,
+        trunkGeometry,
+        canopyGeometries,
+        rockGeometry,
+        trunkMaterial,
+        canopyMaterials,
+        rockMaterial,
+        harvestables,
       );
       group.add(chunk);
       chunks.push({ group: chunk, minX, minZ });
@@ -212,16 +306,88 @@ export function createWorldObjects(): WorldObjects {
   }
 
   const viewDistanceSquared = GAME_CONFIG.objectViewDistance ** 2;
+  const harvestRangeSquared = GAME_CONFIG.harvestRange ** 2;
+  const hiddenObject = new THREE.Object3D();
+  hiddenObject.scale.set(0, 0, 0);
+  hiddenObject.updateMatrix();
+
+  const findNearest = (
+    position: THREE.Vector3,
+  ): { object: HarvestableObject; distance: number } | null => {
+    let nearest: HarvestableObject | null = null;
+    let nearestDistanceSquared = harvestRangeSquared;
+
+    for (const object of harvestables) {
+      if (object.removed) continue;
+      const distanceSquared = object.position.distanceToSquared(position);
+      if (distanceSquared < nearestDistanceSquared) {
+        nearest = object;
+        nearestDistanceSquared = distanceSquared;
+      }
+    }
+
+    if (!nearest) return null;
+    return { object: nearest, distance: Math.sqrt(nearestDistanceSquared) };
+  };
+
+  const hideHarvestable = (object: HarvestableObject): void => {
+    for (const instance of object.instances) {
+      instance.mesh.setMatrixAt(instance.index, hiddenObject.matrix);
+      instance.mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
+
   return {
     group,
+
     updateVisibility(position): void {
       for (const chunk of chunks) {
-        const nearestX = THREE.MathUtils.clamp(position.x, chunk.minX, chunk.minX + GAME_CONFIG.chunkSize);
-        const nearestZ = THREE.MathUtils.clamp(position.z, chunk.minZ, chunk.minZ + GAME_CONFIG.chunkSize);
+        const nearestX = THREE.MathUtils.clamp(
+          position.x,
+          chunk.minX,
+          chunk.minX + GAME_CONFIG.chunkSize,
+        );
+        const nearestZ = THREE.MathUtils.clamp(
+          position.z,
+          chunk.minZ,
+          chunk.minZ + GAME_CONFIG.chunkSize,
+        );
         const distanceX = position.x - nearestX;
         const distanceZ = position.z - nearestZ;
-        chunk.group.visible = distanceX * distanceX + distanceZ * distanceZ <= viewDistanceSquared;
+        chunk.group.visible =
+          distanceX * distanceX + distanceZ * distanceZ <= viewDistanceSquared;
       }
+    },
+
+    getNearestHarvestable(position): HarvestableTarget | null {
+      const nearest = findNearest(position);
+      if (!nearest) return null;
+      return {
+        kind: nearest.object.kind,
+        distance: nearest.distance,
+        hitsRemaining: nearest.object.hitsRemaining,
+      };
+    },
+
+    harvestNearest(position): HarvestResult | null {
+      const nearest = findNearest(position);
+      if (!nearest) return null;
+
+      const object = nearest.object;
+      object.hitsRemaining -= 1;
+      const removed = object.hitsRemaining <= 0;
+      if (removed) {
+        object.removed = true;
+        hideHarvestable(object);
+      }
+
+      return {
+        kind: object.kind,
+        distance: nearest.distance,
+        hitsRemaining: object.hitsRemaining,
+        removed,
+        resource: object.kind === 'tree' ? 'wood' : 'stone',
+      };
     },
   };
 }
