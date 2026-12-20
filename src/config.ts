@@ -1,4 +1,4 @@
-// Shared world settings for deterministic terrain and object placement.
+// Shared world and gameplay tuning values.
 export const GAME_CONFIG = {
   worldSeed: 24681357,
   worldSize: 1000,
@@ -7,4 +7,5 @@ export const GAME_CONFIG = {
   spawnClearRadius: 38,
   objectViewDistance: 260,
   harvestRange: 4,
+  dayLengthSeconds: 240, // One complete in-game day lasts four real minutes.
 } as const;

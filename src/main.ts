@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import './style.css';
 import { createThirdPersonCamera } from './camera';
+import { createGameClock } from './clock';
 import { GAME_CONFIG } from './config';
 import { createHud } from './hud';
 import { createInventory } from './inventory';
+import { createDayNightLighting } from './lighting';
 import { createPlayer } from './player';
 import { createTerrain } from './terrain';
 import { createWorldObjects } from './worldObjects';
@@ -30,10 +32,6 @@ function startGame(): void {
 
   try {
     const scene = new THREE.Scene();
-    const skyColor = new THREE.Color(0x9bb8a5);
-    scene.background = skyColor;
-    scene.fog = new THREE.Fog(skyColor, 380, 1100);
-
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1800);
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -43,10 +41,8 @@ function startGame(): void {
     renderer.setSize(window.innerWidth, window.innerHeight);
     mount.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xe4f1e8, 0x52634f, 1.5));
-    const sun = new THREE.DirectionalLight(0xffedcf, 1.35);
-    sun.position.set(-300, 500, 250);
-    scene.add(sun);
+    const lighting = createDayNightLighting(scene);
+    const gameClock = createGameClock(GAME_CONFIG.dayLengthSeconds);
 
     scene.add(createTerrain());
     const worldObjects = createWorldObjects();
@@ -74,40 +70,31 @@ function startGame(): void {
       if (event.code === 'KeyE') {
         event.preventDefault();
         if (event.repeat) return;
-
         const result = worldObjects.harvestNearest(
           player.object.position,
           (resource) => inventory.add(resource),
         );
-
         if (!result) return;
-
         if (result.inventoryFull) {
-          const resourceName = result.resource === 'wood' ? 'Wood' : 'Stone';
-          hud.showMessage(resourceName + ' full (' + inventory.getCount(result.resource)
+          const name = result.resource === 'wood' ? 'Wood' : 'Stone';
+          hud.showMessage(name + ' full (' + inventory.getCount(result.resource)
             + '/' + inventory.stackLimit + ').');
         } else if (result.removed) {
-          const resourceName = result.resource === 'wood' ? 'Wood' : 'Stone';
-          hud.showMessage('+1 ' + resourceName);
+          hud.showMessage('+1 ' + (result.resource === 'wood' ? 'Wood' : 'Stone'));
         } else {
-          const objectName = result.kind === 'tree' ? 'Tree' : 'Rock';
-          hud.showMessage(objectName + ' hit · ' + (3 - result.hitsRemaining) + '/3');
+          const name = result.kind === 'tree' ? 'Tree' : 'Rock';
+          hud.showMessage(name + ' hit · ' + (3 - result.hitsRemaining) + '/3');
         }
         return;
       }
-
       if (movementKeys.has(event.code)) {
         event.preventDefault();
         keys.add(event.code);
       }
     };
-    const handleKeyUp = (event: KeyboardEvent): void => {
-      keys.delete(event.code);
-    };
+    const handleKeyUp = (event: KeyboardEvent): void => { keys.delete(event.code); };
     const clearKeys = (): void => keys.clear();
-    const handleVisibilityChange = (): void => {
-      if (document.hidden) clearKeys();
-    };
+    const handleVisibilityChange = (): void => { if (document.hidden) clearKeys(); };
     const resize = (): void => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -125,18 +112,14 @@ function startGame(): void {
     const render = (time: number): void => {
       const delta = previousTime === 0 ? 0 : Math.min((time - previousTime) / 1000, 0.05);
       previousTime = time;
+      const clockState = gameClock.update(time);
+      lighting.update(clockState.progress);
       player.update(delta, keys, cameraController.yaw);
       worldObjects.updateVisibility(player.object.position);
       cameraController.update(player.object, delta);
 
       const target = worldObjects.getNearestHarvestable(player.object.position);
-      hud.update(
-        time,
-        inventory.getCount('wood'),
-        inventory.getCount('stone'),
-        target,
-      );
-
+      hud.update(time, inventory.getCount('wood'), inventory.getCount('stone'), target);
       renderer.render(scene, camera);
       animationFrame = window.requestAnimationFrame(render);
     };

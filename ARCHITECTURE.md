@@ -2,32 +2,35 @@
 
 ## Project foundation
 
-- `package.json` — npm scripts and the Three.js, Vite, and TypeScript dependencies. The production check is `npm run build`.
+- `package.json` — npm scripts and the Three.js, Vite, and TypeScript dependencies. Run `npm run build` for the production build check.
 - `index.html` — browser document and game mount element.
 - `vite.config.ts` — Vite production settings, including the `/Game_Prototype/` GitHub Pages base path.
 - `tsconfig.json` — TypeScript compiler settings.
-- `.github/workflows/deploy.yml` — GitHub Actions workflow. A push to `main` installs dependencies, runs the production build, and deploys `dist/` to GitHub Pages.
+- `.github/workflows/deploy.yml` — GitHub Actions workflow. A push to `main` installs dependencies, builds the project, and deploys `dist/` to GitHub Pages.
 
 ## Runtime modules
 
-- `src/config.ts` — shared world seed and world settings: 1,000 m world size, 100 m chunks, 32 terrain segments per side, 38 m spawn-clear radius, 260 m object visibility distance, and 4 m harvesting range.
+- `src/config.ts` — shared world settings: seed, 1,000 m world size, 100 m chunks, 32 terrain segments per side, 38 m spawn-clear radius, 260 m object visibility distance, 4 m harvest range, and the adjustable 240-second in-game day length.
+- `src/clock.ts` — elapsed-time game clock. It calculates the current day number, position within the four-minute cycle, and one of four phases: dawn, day, dusk, or night. It uses the animation-frame timestamp and does not alter real-world time.
+- `src/lighting.ts` — creates hemisphere and directional lights plus scene fog. It smoothly blends sky, fog, light colours, and light brightness across dawn, day, dusk, and night. The optional moving sun/moon is not included.
 - `src/noise.ts` — deterministic value-noise samplers for terrain height and forest density. The same seed and coordinates produce the same results.
-- `src/terrain.ts` — builds the 100 terrain chunks from sampled heights, vertex colors, and computed normals. Terrain shares one material.
-- `src/worldObjects.ts` — creates deterministic, per-chunk tree and rock placement using seeded random values, density sampling, slope rejection, and the clear spawn radius. Repeated tree and rock geometry is batched with `THREE.InstancedMesh`. Object chunks outside the player-centered visibility distance are hidden. Harvestables track three hits; the final hit adds one wood or stone to inventory before the instance is hidden. A full inventory stack prevents the final hit from removing the object.
+- `src/terrain.ts` — builds 100 terrain chunks from sampled heights, vertex colours, and computed normals. Terrain shares one material.
+- `src/worldObjects.ts` — deterministic per-chunk tree and rock placement using seeded random values, density sampling, slope rejection, and the clear spawn radius. Repeated objects use `THREE.InstancedMesh`. Distant chunks are hidden. Harvestables take three hits; the final hit adds wood or stone before hiding the instance. A full inventory stack prevents removal.
 - `src/player.ts` — low-poly player placeholder, camera-relative WASD/arrow movement, world-edge bounds, and terrain height following.
-- `src/camera.ts` — pointer-lock mouse look and a smoothly interpolated third-person follow camera. Its input listeners and pointer lock are released during cleanup.
-- `src/inventory.ts` — session-only wood and stone counts, with a separate maximum of 20 for each resource.
-- `src/hud.ts` — FPS and world-seed panels, live inventory counts, nearby harvest prompts, and short action messages.
-- `src/main.ts` — application composition and input/render loop. It handles resize, keyboard state, tab visibility, harvest input, HUD updates, and page-unload cleanup.
-- `src/style.css` — full-screen canvas, responsive HUD, control hint, interaction prompt, and startup error styling.
+- `src/camera.ts` — pointer-lock mouse look and a smoothly interpolated third-person follow camera. Input listeners and pointer lock are released during cleanup.
+- `src/inventory.ts` — session-only wood and stone counts, each capped at 20.
+- `src/hud.ts` — FPS and seed display, live inventory counts, nearby harvest prompts, and short action messages. Health, hunger, and clock display are reserved for later Milestone 3 replies.
+- `src/main.ts` — application composition, input/render loop, game clock and lighting updates, resize handling, visibility handling, HUD updates, and page-unload cleanup.
+- `src/style.css` — full-screen canvas, responsive HUD, controls hint, interaction prompt, and startup error styling.
 
-## Rendering and performance decisions
+## Rendering and performance
 
-- The renderer requests a high-performance WebGL context and caps device pixel ratio at 1.75 to limit fill-rate cost on high-density displays.
-- Terrain uses chunk meshes with shared material; trees and rocks use instancing to reduce per-object draw calls.
-- World-object chunks are hidden when outside the configured 260 m visibility distance.
-- The render delta is capped at 50 ms to avoid a large simulation step after a stalled or backgrounded frame.
-- FPS is sampled and displayed in the HUD. The project is designed with a 60 FPS target on a GTX 1660, but the GitHub Actions build is a compile/deploy check, not a hardware frame-rate benchmark. Actual FPS must be checked in the target desktop browser and hardware.
+- The renderer requests a high-performance WebGL context and caps device pixel ratio at 1.75.
+- Terrain uses chunk meshes with shared material; trees and rocks use instancing to reduce draw calls.
+- World-object chunks are hidden beyond the configured 260 m visibility distance.
+- The render delta is capped at 50 ms for player and camera updates. The game clock uses the animation-frame timestamp so its cycle follows real elapsed time rather than the capped simulation delta.
+- Lighting updates reuse existing light and colour objects; they do not create new scene objects per frame.
+- The FPS HUD remains active. The project targets 60 FPS on a GTX 1660, but a GitHub Actions build cannot verify hardware frame rate. Check FPS in the target browser and hardware.
 
 ## Resource and event cleanup
 
@@ -35,10 +38,10 @@ The page-unload cleanup is guarded so it runs at most once. It cancels the anima
 
 ## Milestone status
 
-1. **Playable terrain prototype** — seeded rolling terrain, third-person player movement, camera look, FPS display, and GitHub Pages deployment.
-2. **Seeded world objects and harvesting** — instanced trees and rocks, chunk visibility, three-hit harvesting, and resource feedback.
-3. **Inventory and HUD** — session-only wood/stone stacks, 20-item caps, live counts, nearby prompts, and full-stack feedback.
-4. **Cleanup and performance review** — reviewed render-loop work, instancing and visibility behavior, renderer sizing, event teardown, GPU resource disposal, and updated this architecture record. No speculative gameplay changes were made.
+1. **Playable terrain prototype** — complete.
+2. **Seeded world objects, harvesting, inventory, and resource HUD** — complete and tested by the user.
+3. **Game clock and lighting** — Reply 1 implemented; user browser test pending. Stats, hunger, food, and death features remain for the later replies.
+4. **Cleanup and performance review** — completed as the previous milestone's final cleanup pass; new lighting is integrated with the existing cleanup path.
 
 ## Current controls
 
@@ -47,6 +50,6 @@ The page-unload cleanup is guarded so it runs at most once. It cancels the anima
 - **E** — hit the nearest tree or rock within 4 m. Three separate presses remove it.
 - **Esc** — release the pointer.
 
-## Out of scope
+## Not yet implemented
 
-Plants, food, crafting, building, health, hunger, day/night, enemies, sound, saving, gamepad support, collision, and multiplayer are not implemented in these milestones.
+Health, hunger, berry bushes, eating, death/restart, shelter, building, resting, enemies, combat, sound, saving, gamepad support, collision, weather, and multiplayer remain unimplemented.
