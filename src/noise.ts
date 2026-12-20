@@ -31,3 +31,11 @@ export function createHeightSampler(seed: number): (x: number, z: number) => num
     return 12 + broad + hills + detail;
   };
 }
+
+export function createDensitySampler(seed: number): (x: number, z: number) => number {
+  return (x: number, z: number): number => {
+    const broadPatches = (valueNoise(x * 0.0032, z * 0.0032, seed + 701) + 1) * 0.5;
+    const smallerPatches = (valueNoise(x * 0.009, z * 0.009, seed + 809) + 1) * 0.5;
+    return broadPatches * 0.72 + smallerPatches * 0.28;
+  };
+}
