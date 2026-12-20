@@ -67,7 +67,7 @@ export function createPlayer(): PlayerController {
         object.position.z = THREE.MathUtils.clamp(
           object.position.z + directionZ * speed * delta, -edge, edge,
         );
-        const desiredRotation = Math.atan2(directionX, -directionZ);
+        const desiredRotation = Math.atan2(-directionX, -directionZ);
         object.rotation.y = THREE.MathUtils.damp(object.rotation.y, desiredRotation, 12, delta);
       }
 
