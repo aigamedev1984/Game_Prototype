@@ -3,7 +3,7 @@ import type { PlayerStatsState } from './stats';
 
 export interface HudTarget {
   kind: 'tree' | 'rock';
-  hitsRemaining: number;
+  hitsRemaining?: number;
 }
 
 export interface GameHud {
