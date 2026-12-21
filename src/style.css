@@ -129,3 +129,38 @@ canvas { display: block; width: 100%; height: 100%; }
 @media (max-width: 720px) {
   .game-stat-panel { min-width: 112px; }
 }
+
+.death-screen {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(12, 18, 14, 0.82);
+}
+.death-screen[hidden] { display: none; }
+.death-screen-panel {
+  width: min(420px, 100%);
+  padding: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  color: #fff;
+  background: #26352b;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+  text-align: center;
+}
+.death-screen-panel h1 { margin: 0 0 12px; font-size: 36px; }
+.death-screen-panel p { margin: 0 0 24px; color: rgba(255, 255, 255, 0.8); line-height: 1.5; }
+.death-restart {
+  min-width: 140px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 8px;
+  color: #18251b;
+  background: #b9d7a9;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.death-restart:hover { background: #d0e6c4; }

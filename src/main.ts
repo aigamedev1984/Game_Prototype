@@ -4,6 +4,7 @@ import { createBerryBushes } from './bushes';
 import { createThirdPersonCamera } from './camera';
 import { createGameClock } from './clock';
 import { GAME_CONFIG } from './config';
+import { createDeathScreen } from './death-screen';
 import { createHud } from './hud';
 import { createInventory } from './inventory';
 import { createDayNightLighting } from './lighting';
@@ -24,6 +25,10 @@ function disposeScene(scene: THREE.Scene): void {
   });
   geometries.forEach((geometry) => geometry.dispose());
   materials.forEach((material) => material.dispose());
+}
+
+function isInSheltered(): boolean {
+  return false;
 }
 
 function startGame(): void {
@@ -51,18 +56,21 @@ function startGame(): void {
 
     const inventory = createInventory(20);
     const stats = createPlayerStats(GAME_CONFIG.hungerDrainPerSecond,
-      GAME_CONFIG.starvationHealthDrainPerSecond);
+      GAME_CONFIG.starvationHealthDrainPerSecond, GAME_CONFIG.nightColdHealthDrainPerSecond);
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
     const hud = createHud(mount, GAME_CONFIG.worldSeed, inventory.stackLimit);
+    const deathScreen = createDeathScreen(mount, () => window.location.reload());
     const hint = document.createElement('div');
     hint.className = 'game-controls';
     hint.textContent = 'WASD move · E harvest · F eat berry · Click to capture mouse · Esc release';
     mount.appendChild(hint);
 
+    let isDead = false;
     const keys = new Set<string>();
     const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD',
       'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
     const handleKeyDown = (event: KeyboardEvent): void => {
+      if (isDead) { event.preventDefault(); return; }
       if (event.code === 'KeyE') {
         event.preventDefault();
         if (event.repeat) return;
@@ -131,9 +139,15 @@ function startGame(): void {
       const delta = Math.min(elapsed, 0.05);
       previousTime = time;
       const clockState = gameClock.update(time);
-      const statsState = stats.update(elapsed);
+      const statsState = stats.update(elapsed,
+        clockState.phase === 'night' && !isInSheltered());
+      if (!isDead && statsState.health <= 0) {
+        isDead = true;
+        keys.clear();
+        deathScreen.show();
+      }
       lighting.update(clockState.progress);
-      player.update(delta, keys, cameraController.yaw);
+      if (!isDead) player.update(delta, keys, cameraController.yaw);
       worldObjects.updateVisibility(player.object.position);
       bushes.updateVisibility(player.object.position);
       cameraController.update(player.object, delta);
@@ -161,6 +175,7 @@ function startGame(): void {
       window.removeEventListener('pagehide', cleanup);
       cameraController.dispose();
       hud.dispose();
+      deathScreen.dispose();
       hint.remove();
       disposeScene(scene);
       renderer.dispose();

@@ -10,6 +10,7 @@ export const GAME_CONFIG = {
   dayLengthSeconds: 240, // One complete in-game day lasts four real minutes.
   hungerDrainPerSecond: 0.08, // Hunger takes about 21 minutes to reach zero.
   starvationHealthDrainPerSecond: 0.25, // Health lost each second while hunger is empty.
+  nightColdHealthDrainPerSecond: 0.12, // Health lost each second during exposed nights.
   berriesPerBush: 3, // Each bush gives three berries once per session.
   berryHungerRestore: 18, // Hunger restored by eating one berry.
 } as const;
