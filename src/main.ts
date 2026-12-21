@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
+import { createBerryBushes } from './bushes';
 import { createThirdPersonCamera } from './camera';
 import { createGameClock } from './clock';
 import { GAME_CONFIG } from './config';
@@ -14,15 +15,13 @@ import { createWorldObjects } from './worldObjects';
 function disposeScene(scene: THREE.Scene): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
-
   scene.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh) return;
     geometries.add(mesh.geometry);
-    const meshMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    meshMaterials.forEach((material) => materials.add(material));
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    list.forEach((material) => materials.add(material));
   });
-
   geometries.forEach((geometry) => geometry.dispose());
   materials.forEach((material) => material.dispose());
 }
@@ -30,55 +29,58 @@ function disposeScene(scene: THREE.Scene): void {
 function startGame(): void {
   const mount = document.querySelector<HTMLDivElement>('#app');
   if (!mount) throw new Error('Game startup failed: #app mount element was not found.');
-
   try {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1800);
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance',
-    });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.setSize(window.innerWidth, window.innerHeight);
     mount.appendChild(renderer.domElement);
 
     const lighting = createDayNightLighting(scene);
     const gameClock = createGameClock(GAME_CONFIG.dayLengthSeconds);
-
     scene.add(createTerrain());
     const worldObjects = createWorldObjects();
     scene.add(worldObjects.group);
-
+    const bushes = createBerryBushes();
+    scene.add(bushes.group);
     const player = createPlayer();
     scene.add(player.object);
     worldObjects.updateVisibility(player.object.position);
+    bushes.updateVisibility(player.object.position);
 
     const inventory = createInventory(20);
-    const stats = createPlayerStats(
-      GAME_CONFIG.hungerDrainPerSecond,
-      GAME_CONFIG.starvationHealthDrainPerSecond,
-    );
+    const stats = createPlayerStats(GAME_CONFIG.hungerDrainPerSecond,
+      GAME_CONFIG.starvationHealthDrainPerSecond);
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
     const hud = createHud(mount, GAME_CONFIG.worldSeed, inventory.stackLimit);
-
     const hint = document.createElement('div');
     hint.className = 'game-controls';
-    hint.textContent = 'WASD move · E harvest · Click to capture mouse · Esc release';
+    hint.textContent = 'WASD move · E harvest · F eat berry · Click to capture mouse · Esc release';
     mount.appendChild(hint);
 
     const keys = new Set<string>();
-    const movementKeys = new Set([
-      'KeyW', 'KeyA', 'KeyS', 'KeyD',
-      'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight',
-    ]);
+    const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD',
+      'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.code === 'KeyE') {
         event.preventDefault();
         if (event.repeat) return;
-        const result = worldObjects.harvestNearest(
-          player.object.position,
-          (resource) => inventory.add(resource),
-        );
+        const bushTarget = bushes.getNearest(player.object.position);
+        const objectTarget = worldObjects.getNearestHarvestable(player.object.position);
+        if (bushTarget && (!objectTarget || bushTarget.distance <= objectTarget.distance)) {
+          const result = bushes.harvestNearest(player.object.position,
+            (amount) => inventory.add('berries', amount));
+          if (result?.inventoryFull) {
+            hud.showMessage('Berry inventory full (' + inventory.getCount('berries')
+              + '/' + inventory.stackLimit + ').');
+          } else if (result) {
+            hud.showMessage('+ ' + result.amount + ' berries');
+          }
+          return;
+        }
+        const result = worldObjects.harvestNearest(player.object.position,
+          (resource) => inventory.add(resource));
         if (!result) return;
         if (result.inventoryFull) {
           const name = result.resource === 'wood' ? 'Wood' : 'Stone';
@@ -87,15 +89,26 @@ function startGame(): void {
         } else if (result.removed) {
           hud.showMessage('+1 ' + (result.resource === 'wood' ? 'Wood' : 'Stone'));
         } else {
-          const name = result.kind === 'tree' ? 'Tree' : 'Rock';
-          hud.showMessage(name + ' hit · ' + (3 - result.hitsRemaining) + '/3');
+          hud.showMessage((result.kind === 'tree' ? 'Tree' : 'Rock') + ' hit · '
+            + (3 - result.hitsRemaining) + '/3');
         }
         return;
       }
-      if (movementKeys.has(event.code)) {
+      if (event.code === 'KeyF') {
         event.preventDefault();
-        keys.add(event.code);
+        if (event.repeat) return;
+        if (inventory.getCount('berries') < 1) {
+          hud.showMessage('No berries to eat. Harvest a berry bush first.');
+          return;
+        }
+        if (inventory.remove('berries')) {
+          const restored = stats.restoreHunger(GAME_CONFIG.berryHungerRestore);
+          hud.showMessage('Ate 1 berry · hunger +' + GAME_CONFIG.berryHungerRestore
+            + ' (' + Math.round(restored.hunger) + '/100)');
+        }
+        return;
       }
+      if (movementKeys.has(event.code)) { event.preventDefault(); keys.add(event.code); }
     };
     const handleKeyUp = (event: KeyboardEvent): void => { keys.delete(event.code); };
     const clearKeys = (): void => keys.clear();
@@ -105,7 +118,6 @@ function startGame(): void {
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
-
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', clearKeys);
@@ -115,18 +127,22 @@ function startGame(): void {
     let animationFrame = 0;
     let previousTime = 0;
     const render = (time: number): void => {
-      const elapsedSeconds = previousTime === 0 ? 0 : Math.max(0, (time - previousTime) / 1000);
-      const delta = Math.min(elapsedSeconds, 0.05);
+      const elapsed = previousTime === 0 ? 0 : Math.max(0, (time - previousTime) / 1000);
+      const delta = Math.min(elapsed, 0.05);
       previousTime = time;
       const clockState = gameClock.update(time);
-      const statsState = stats.update(elapsedSeconds);
+      const statsState = stats.update(elapsed);
       lighting.update(clockState.progress);
       player.update(delta, keys, cameraController.yaw);
       worldObjects.updateVisibility(player.object.position);
+      bushes.updateVisibility(player.object.position);
       cameraController.update(player.object, delta);
-
-      const target = worldObjects.getNearestHarvestable(player.object.position);
-      hud.update(time, inventory.getCount('wood'), inventory.getCount('stone'), target, statsState, clockState);
+      const objectTarget = worldObjects.getNearestHarvestable(player.object.position);
+      const bushTarget = bushes.getNearest(player.object.position);
+      const target = bushTarget && (!objectTarget || bushTarget.distance <= objectTarget.distance)
+        ? bushTarget : objectTarget;
+      hud.update(time, inventory.getCount('wood'), inventory.getCount('stone'),
+        inventory.getCount('berries'), target, statsState, clockState);
       renderer.render(scene, camera);
       animationFrame = window.requestAnimationFrame(render);
     };
