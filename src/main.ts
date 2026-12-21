@@ -61,7 +61,7 @@ function startGame(): void {
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
     const hud = createHud(mount, GAME_CONFIG.worldSeed, inventory.stackLimit);
     const deathScreen = createDeathScreen(mount, () => window.location.reload());
-    const buildMode = createBuildMode(scene);
+    const buildMode = createBuildMode(scene, inventory,\n      (x, z, radius) => worldObjects.isBuildBlocked(x, z, radius));
     const hint = document.createElement('div');
     hint.className = 'game-controls';
     hint.textContent = 'WASD move · E harvest · F eat · B build · Click to capture mouse · Esc release';

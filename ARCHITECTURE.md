@@ -5,53 +5,57 @@
 - `index.html` — browser document and game mount element.
 - `vite.config.ts` — Vite production settings, including the `/Game_Prototype/` GitHub Pages base path.
 - `tsconfig.json` — strict TypeScript compiler settings.
-- `.github/workflows/deploy.yml` — GitHub Actions workflow that builds and deploys `dist/` to GitHub Pages on pushes to `main`.
+- `.github/workflows/deploy.yml` — builds and deploys `dist/` to GitHub Pages on pushes to `main`.
 
 ## Runtime modules
-- `src/config.ts` — shared world settings, survival tuning, berry values, and build grid/preview/capacity/floor dimensions.
+- `src/config.ts` — shared world, survival, build costs, piece dimensions, capacities, slope threshold, and obstacle clearances.
 - `src/noise.ts` — deterministic value-noise samplers for terrain height and forest density.
 - `src/terrain.ts` — terrain chunks with sampled heights, vertex colours, and computed normals.
-- `src/worldObjects.ts` — deterministic per-chunk tree and rock placement with instancing; trees and rocks take three E presses to harvest.
-- `src/bushes.ts` — deterministic berry bushes; foliage and berries are instanced, and each bush yields three berries once per session.
-- `src/player.ts` — low-poly player placeholder, camera-relative movement, world-edge bounds, and terrain height following.
-- `src/camera.ts` — pointer-lock mouse look and third-person follow camera; listeners and pointer lock are released during cleanup.
+- `src/worldObjects.ts` — seeded trees and rocks with instanced rendering and harvesting; exposes a build-clearance query for live trees and rocks.
+- `src/bushes.ts` — seeded instanced berry bushes; each bush yields three berries once per session.
+- `src/player.ts` — low-poly player, camera-relative movement, world-edge bounds, and terrain height following.
+- `src/camera.ts` — pointer-lock mouse look and third-person follow camera.
 - `src/clock.ts` — elapsed-time game clock and dawn/day/dusk/night phases.
 - `src/lighting.ts` — smoothly blended daylight, sky, fog, and scene lighting.
 - `src/stats.ts` — session health and hunger, starvation damage, exposed-night cold damage, and hunger restoration.
-- `src/inventory.ts` — session-only wood, stone, and berry counts, each capped at 20.
-- `src/death-screen.ts` — “You died” overlay and same-seed restart.
+- `src/inventory.ts` — session-only wood, stone, and berry stacks, each capped at 20.
+- `src/death-screen.ts` — death overlay and same-seed restart.
 - `src/hud.ts` — FPS, seed, time, health/hunger bars, inventory, interaction prompt, and short messages.
-- `src/buildMode.ts` — build-mode input, floor ghost preview, one-metre grid snapping, 90-degree rotation, and free session floor placement using one InstancedMesh.
+- `src/buildPieces.ts` — three per-type InstancedMeshes, matching ghost meshes, and shared placeholder geometries/materials.
+- `src/buildMode.ts` — build controls, piece snapping, placement validation, costs, and session-only floor/wall/roof records.
 - `src/main.ts` — application composition, input, render loop, survival updates, build-mode integration, and cleanup.
 - `src/style.css` — full-screen canvas, HUD, controls, interaction messages, and death overlay.
 
-## Build mode — Reply 1
-- Press **B** to enter or leave build mode; **1** selects Floor (the only piece available in this step).
-- The translucent floor preview appears in front of the player and snaps to one-metre grid cells.
-- Green means the cell is inside the world and unoccupied; red means it is outside the world or already contains a floor.
-- **Left click** places a floor for free; **R** rotates it by 90 degrees; **right click** exits.
-- Floors are session-only and rendered through one InstancedMesh. Wall/roof pieces, terrain-slope checks, and tree/rock overlap checks are scheduled for Reply 2.
-- Wall collision is not implemented; the player can walk through built pieces.
+## Build mode — Reply 1 and 2
+- Press **B** to enter or leave build mode. **1** selects Floor, **2** Wall, and **3** Roof.
+- The translucent preview snaps to the one-metre grid. Green means valid; red means invalid.
+- **R** rotates the selected piece by 90 degrees. Left-click places it; right-click exits.
+- Floors require reasonably flat ground and clear space from trees/rocks. Floors cost 2 wood.
+- Walls snap to an edge of the nearest placed floor and require 3 wood each.
+- Roofs snap above a floor only after all four wall edges are filled; each costs 2 wood and 1 stone.
+- Costs are deducted only after validation succeeds. Insufficient resources or invalid placements are refused with a short message.
+- Each piece type has its own InstancedMesh. Pieces last for the current session only.
+- Wall collision is not implemented; the player can walk through walls and other built pieces.
 
 ## Rendering and performance
 - Renderer requests a high-performance WebGL context and caps device pixel ratio at 1.75.
-- Terrain uses chunk meshes and shared material; trees, rocks, berry bushes, and placed floors use instancing.
-- World-object and bush chunks are hidden beyond 260 m.
-- Player/camera frame delta is capped at 50 ms; survival stats use uncapped elapsed time.
+- Terrain uses chunk meshes; trees, rocks, bushes, floors, walls, and roofs use instancing.
+- World objects are hidden beyond their configured view distance.
 - Camera vectors, terrain colour objects, and unchanged HUD values are reused to reduce per-frame work.
 
 ## Current controls
-- **WASD / Arrow keys** — move relative to camera; **Mouse** — look around after pointer capture.
+- **WASD / Arrow keys** — move; **Mouse** — look after pointer capture.
 - **E** — harvest; **F** — eat one berry.
-- **B** — build mode; **1** — Floor; **Left click** — place; **R** — rotate; **Right click** — exit.
+- **B** — build mode; **1/2/3** — Floor/Wall/Roof; **Left click** — place; **R** — rotate; **Right click** — exit.
 - **Esc** — release pointer; **Restart** — reload the same seeded world after death.
 
 ## Survival rules
 - Hunger drains over time; at zero hunger, health drains from starvation.
-- During night, exposed players lose health. The shelter hook still returns false until the shelter stage.
-- Cold damage is 0.6944444 health per second during a 72-second night (50 health per full exposed night), stacking with starvation.
+- During night, exposed players lose health. Shelter detection is added in Reply 3.
+- Cold damage is 0.6944444 health per second during a 72-second night, stacking with starvation.
 - Health and hunger are clamped to 0–100; zero health triggers the death screen.
 
 ## Milestone status
 - Milestones 1–3 — complete and browser-verified.
-- Milestone 4, Reply 1 — build mode, floor ghost, grid snapping, and free floor placement implemented; awaiting browser verification.
+- Milestone 4 Reply 1 — floor ghost, grid snapping, and free floor placement verified.
+- Milestone 4 Reply 2 — walls, roofs, costs, slope checks, and tree/rock clearance implemented; awaiting browser verification.

@@ -373,6 +373,19 @@ export function createWorldObjects(): WorldObjects {
       };
     },
 
+    isBuildBlocked(x, z, radius): boolean {
+      for (const object of harvestables) {
+        if (object.removed) continue;
+        const objectRadius = object.kind === 'tree'
+          ? GAME_CONFIG.treeBuildRadius : GAME_CONFIG.rockBuildRadius;
+        const dx = object.position.x - x;
+        const dz = object.position.z - z;
+        const combinedRadius = radius + objectRadius;
+        if (dx * dx + dz * dz < combinedRadius * combinedRadius) return true;
+      }
+      return false;
+    },
+
     harvestNearest(position, addResource): HarvestResult | null {
       const nearest = findNearest(position);
       if (!nearest) return null;
