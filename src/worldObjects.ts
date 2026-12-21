@@ -66,6 +66,7 @@ export interface WorldObjects {
     position: THREE.Vector3,
     addResource: (resource: HarvestResource) => boolean,
   ): HarvestResult | null;
+  isBuildBlocked(x: number, z: number, radius: number): boolean;
 }
 
 function createSeededRandom(seed: number): () => number {
