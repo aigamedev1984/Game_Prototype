@@ -37,14 +37,14 @@
 
 ## Resource and event cleanup
 
-Page-unload cleanup cancels the animation frame, removes keyboard/resize/visibility/blur/page-hide listeners, disposes the camera controller and HUD/death overlay, removes the controls hint, disposes scene geometries and materials once, disposes the WebGL renderer, and removes its canvas.
+Page-unload cleanup cancels the animation frame, removes keyboard/resize/visibility/blur/page-hide listeners, disposes the camera controller and HUD/death overlay, removes the controls hint, disposes scene geometries and materials once, disposes the WebGL renderer, and removes its canvas. The camera reuses its working vectors each frame, terrain generation reuses five shared colour objects instead of allocating one per vertex, and HUD bar/time elements update only when their displayed values change.
 
 ## Milestone status
 
 1. **Playable terrain prototype** — complete.
 2. **Seeded trees/rocks, harvesting, inventory, and resource HUD** — complete and verified.
-3. **Game clock and lighting** — complete and verified. **Stats, hunger/starvation drain, and status HUD** — complete and verified. **Berry bushes, harvesting, inventory, and eating** — complete and verified. **Death/restart and exposed-night cold damage** — implemented in Reply 4; browser test pending.
-4. **Cleanup and performance review** — initial cleanup integrated; final review remains.
+3. **Game clock and lighting** — complete and verified. **Stats, hunger/starvation drain, and status HUD** — complete and verified. **Berry bushes, harvesting, inventory, and eating** — complete and verified. **Death/restart and exposed-night cold damage** — complete and browser-verified.
+4. **Cleanup and performance review** — complete. Camera vectors are reused, terrain colour objects are shared during mesh generation, and unchanged HUD values no longer trigger DOM writes.
 
 ## Current controls
 
@@ -59,7 +59,7 @@ Page-unload cleanup cancels the animation frame, removes keyboard/resize/visibil
 
 - Hunger drains at the configured rate. At zero hunger, health drains from starvation.
 - During the night phase, health also drains while outside shelter. The current `isInSheltered()` hook returns false because shelter gameplay is not in scope yet.
-- Cold damage is configured at 0.12 health per second during night; it stacks with starvation damage.
+- Cold damage is configured at 0.6944444 health per second during night (50 health over a 72-second night); it stacks with starvation damage.
 - Health and hunger are clamped to 0–100. At zero health, movement and gameplay input stop and the death screen appears.
 - Restart reloads the page; the configured seed remains unchanged, while session inventory and harvested resources reset.
 

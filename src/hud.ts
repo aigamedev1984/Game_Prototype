@@ -35,9 +35,10 @@ function createBar(label: string): { panel: HTMLDivElement; fill: HTMLDivElement
 }
 
 function setBar(bar: ReturnType<typeof createBar>, amount: number): void {
-  const value = Math.round(amount);
+  const value = String(Math.round(amount));
+  if (bar.value.textContent === value) return;
   bar.fill.style.width = value + '%';
-  bar.value.textContent = String(value);
+  bar.value.textContent = value;
 }
 
 export function createHud(mount: HTMLElement, worldSeed: number, stackLimit: number): GameHud {
@@ -112,7 +113,8 @@ export function createHud(mount: HTMLElement, worldSeed: number, stackLimit: num
       });
       setBar(health, stats.health);
       setBar(hunger, stats.hunger);
-      time.value.textContent = 'Day ' + clock.dayNumber + ' · ' + clock.phase.toUpperCase();
+      const timeLabel = 'Day ' + clock.dayNumber + ' · ' + clock.phase.toUpperCase();
+      if (time.value.textContent !== timeLabel) time.value.textContent = timeLabel;
 
       if (activeMessage && frameTime < messageUntil) {
         interaction.textContent = activeMessage;

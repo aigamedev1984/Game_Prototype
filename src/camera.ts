@@ -14,6 +14,9 @@ export function createThirdPersonCamera(
   let pitch = 0.32;
   const distance = 8.5;
   let initialized = false;
+  // Reuse vectors every frame to avoid creating garbage in the render loop.
+  const focus = new THREE.Vector3();
+  const desired = new THREE.Vector3();
 
   const requestMouseLock = (): void => {
     if (document.pointerLockElement !== inputElement) {
@@ -34,10 +37,10 @@ export function createThirdPersonCamera(
     get yaw(): number { return yaw; },
 
     update(target, delta): void {
-      const focus = target.position.clone();
+      focus.copy(target.position);
       focus.y += 1.35;
       const horizontal = Math.cos(pitch) * distance;
-      const desired = new THREE.Vector3(
+      desired.set(
         focus.x + Math.sin(yaw) * horizontal,
         focus.y + Math.sin(pitch) * distance,
         focus.z + Math.cos(yaw) * horizontal,

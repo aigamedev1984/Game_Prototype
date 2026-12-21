@@ -2,12 +2,20 @@ import * as THREE from 'three';
 import { GAME_CONFIG } from './config';
 import { createHeightSampler } from './noise';
 
+const TERRAIN_COLORS = [
+  new THREE.Color(0x667d58),
+  new THREE.Color(0x789263),
+  new THREE.Color(0x87966b),
+  new THREE.Color(0x9b9a78),
+  new THREE.Color(0xb5ad98),
+];
+
 function terrainColor(height: number): THREE.Color {
-  if (height < 5) return new THREE.Color(0x667d58);
-  if (height < 14) return new THREE.Color(0x789263);
-  if (height < 25) return new THREE.Color(0x87966b);
-  if (height < 36) return new THREE.Color(0x9b9a78);
-  return new THREE.Color(0xb5ad98);
+  if (height < 5) return TERRAIN_COLORS[0];
+  if (height < 14) return TERRAIN_COLORS[1];
+  if (height < 25) return TERRAIN_COLORS[2];
+  if (height < 36) return TERRAIN_COLORS[3];
+  return TERRAIN_COLORS[4];
 }
 
 function createChunk(
