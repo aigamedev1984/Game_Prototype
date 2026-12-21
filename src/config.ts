@@ -8,4 +8,6 @@ export const GAME_CONFIG = {
   objectViewDistance: 260,
   harvestRange: 4,
   dayLengthSeconds: 240, // One complete in-game day lasts four real minutes.
+  hungerDrainPerSecond: 0.08, // Hunger takes about 21 minutes to reach zero.
+  starvationHealthDrainPerSecond: 0.25, // Health lost each second while hunger is empty.
 } as const;

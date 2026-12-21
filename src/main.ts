@@ -7,6 +7,7 @@ import { createHud } from './hud';
 import { createInventory } from './inventory';
 import { createDayNightLighting } from './lighting';
 import { createPlayer } from './player';
+import { createPlayerStats } from './stats';
 import { createTerrain } from './terrain';
 import { createWorldObjects } from './worldObjects';
 
@@ -53,6 +54,10 @@ function startGame(): void {
     worldObjects.updateVisibility(player.object.position);
 
     const inventory = createInventory(20);
+    const stats = createPlayerStats(
+      GAME_CONFIG.hungerDrainPerSecond,
+      GAME_CONFIG.starvationHealthDrainPerSecond,
+    );
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
     const hud = createHud(mount, GAME_CONFIG.worldSeed, inventory.stackLimit);
 
@@ -110,16 +115,18 @@ function startGame(): void {
     let animationFrame = 0;
     let previousTime = 0;
     const render = (time: number): void => {
-      const delta = previousTime === 0 ? 0 : Math.min((time - previousTime) / 1000, 0.05);
+      const elapsedSeconds = previousTime === 0 ? 0 : Math.max(0, (time - previousTime) / 1000);
+      const delta = Math.min(elapsedSeconds, 0.05);
       previousTime = time;
       const clockState = gameClock.update(time);
+      const statsState = stats.update(elapsedSeconds);
       lighting.update(clockState.progress);
       player.update(delta, keys, cameraController.yaw);
       worldObjects.updateVisibility(player.object.position);
       cameraController.update(player.object, delta);
 
       const target = worldObjects.getNearestHarvestable(player.object.position);
-      hud.update(time, inventory.getCount('wood'), inventory.getCount('stone'), target);
+      hud.update(time, inventory.getCount('wood'), inventory.getCount('stone'), target, statsState, clockState);
       renderer.render(scene, camera);
       animationFrame = window.requestAnimationFrame(render);
     };
