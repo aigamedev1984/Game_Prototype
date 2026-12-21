@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { createBerryBushes } from './bushes';
+import { createBuildMode } from './buildMode';
 import { createThirdPersonCamera } from './camera';
 import { createGameClock } from './clock';
 import { GAME_CONFIG } from './config';
@@ -60,9 +61,10 @@ function startGame(): void {
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
     const hud = createHud(mount, GAME_CONFIG.worldSeed, inventory.stackLimit);
     const deathScreen = createDeathScreen(mount, () => window.location.reload());
+    const buildMode = createBuildMode(scene);
     const hint = document.createElement('div');
     hint.className = 'game-controls';
-    hint.textContent = 'WASD move · E harvest · F eat berry · Click to capture mouse · Esc release';
+    hint.textContent = 'WASD move · E harvest · F eat · B build · Click to capture mouse · Esc release';
     mount.appendChild(hint);
 
     let isDead = false;
@@ -71,6 +73,7 @@ function startGame(): void {
       'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (isDead) { event.preventDefault(); return; }
+      if (buildMode.handleKeyDown(event, (message) => hud.showMessage(message))) return;
       if (event.code === 'KeyE') {
         event.preventDefault();
         if (event.repeat) return;
@@ -126,6 +129,7 @@ function startGame(): void {
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
+    buildMode.attachInput(renderer.domElement, (message) => hud.showMessage(message), () => isDead);
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', clearKeys);
@@ -148,6 +152,7 @@ function startGame(): void {
       }
       lighting.update(clockState.progress);
       if (!isDead) player.update(delta, keys, cameraController.yaw);
+      if (!isDead) buildMode.update(player.object);
       worldObjects.updateVisibility(player.object.position);
       bushes.updateVisibility(player.object.position);
       cameraController.update(player.object, delta);
@@ -168,6 +173,7 @@ function startGame(): void {
       cleanedUp = true;
       window.cancelAnimationFrame(animationFrame);
       window.removeEventListener('keydown', handleKeyDown);
+      buildMode.dispose();
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', clearKeys);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
