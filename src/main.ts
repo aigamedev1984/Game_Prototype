@@ -45,7 +45,6 @@ function startGame(): void {
 
     const lighting = createDayNightLighting(scene);
     const gameClock = createGameClock(GAME_CONFIG.dayLengthSeconds);
-    scene.add(createTerrain());
     const worldObjects = createWorldObjects();
     scene.add(worldObjects.group);
     const bushes = createBerryBushes();
@@ -61,6 +60,8 @@ function startGame(): void {
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
     const hud = createHud(mount, GAME_CONFIG.worldSeed, inventory.stackLimit);
     const deathScreen = createDeathScreen(mount, () => window.location.reload());
+    const terrain = createTerrain();
+    scene.add(terrain);
     const buildMode = createBuildMode(scene, inventory,
       (x, z, radius) => worldObjects.isBuildBlocked(x, z, radius));
     const hint = document.createElement('div');
@@ -130,7 +131,8 @@ function startGame(): void {
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
-    buildMode.attachInput(renderer.domElement, (message) => hud.showMessage(message), () => isDead);
+    buildMode.attachInput(renderer.domElement, camera, terrain, (message) => hud.showMessage(message), () => isDead,
+      (active) => cameraController.setPointerLockEnabled(!active));
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', clearKeys);

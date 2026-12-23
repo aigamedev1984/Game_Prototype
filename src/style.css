@@ -164,3 +164,8 @@ canvas { display: block; width: 100%; height: 100%; }
   cursor: pointer;
 }
 .death-restart:hover { background: #d0e6c4; }
+
+
+/* The build cursor remains visible and usable over the game canvas. */
+body.build-mode canvas { cursor: crosshair; }
+body.build-mode { cursor: crosshair; }

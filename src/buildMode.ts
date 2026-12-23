@@ -6,54 +6,43 @@ import { Inventory } from './inventory';
 
 type WallSide = 'north' | 'south' | 'east' | 'west';
 interface FloorCell { x: number; z: number; y: number; }
-
 export interface BuildMode {
   readonly active: boolean;
   handleKeyDown(event: KeyboardEvent, showMessage: (message: string) => void): boolean;
-  attachInput(element: HTMLElement, showMessage: (message: string) => void, isDead: () => boolean): void;
+  attachInput(element: HTMLElement, camera: THREE.Camera, terrain: THREE.Object3D,
+    showMessage: (message: string) => void, isDead: () => boolean,
+    onModeChange: (active: boolean) => void): void;
   update(player: THREE.Object3D): void;
   dispose(): void;
 }
 
 export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
   isBuildBlocked: (x: number, z: number, radius: number) => boolean): BuildMode {
-  const renderer = createBuildPieces(scene);
-  const sampleHeight = createHeightSampler(GAME_CONFIG.worldSeed);
-  const floors = new Map<string, FloorCell>();
-  const walls = new Set<string>();
-  const roofs = new Set<string>();
-  const halfWorld = GAME_CONFIG.worldSize / 2;
-  const grid = GAME_CONFIG.buildGridSize;
-  const preview = new THREE.Vector3();
-  let active = false;
-  let valid = false;
-  let selected: PieceType = 'floor';
-  let rotation = 0;
-  let pieceRotation = 0;
-  let floorKey = '';
-  let wallKey = '';
-  let inputElement: HTMLElement | null = null;
-  let showMessage: ((message: string) => void) | null = null;
-  let deadCheck: (() => boolean) | null = null;
-
+  const renderer = createBuildPieces(scene), sampleHeight = createHeightSampler(GAME_CONFIG.worldSeed);
+  const floors = new Map<string, FloorCell>(), walls = new Set<string>();
+  const grid = GAME_CONFIG.buildGridSize, halfWorld = GAME_CONFIG.worldSize / 2;
+  const preview = new THREE.Vector3(), roofScale = new THREE.Vector3(1, 1, 1);
+  const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2(0, 0);
+  let active = false, valid = false, selected: PieceType = 'floor';
+  let rotation = 0, pieceRotation = 0, floorKey = '', wallKey = '';
+  let roofKey = '', roofCenter = new THREE.Vector3(), inputElement: HTMLElement | null = null;
+  let camera: THREE.Camera | null = null, terrain: THREE.Object3D | null = null;
+  let showMessage: ((message: string) => void) | null = null, deadCheck: (() => boolean) | null = null;
+  let onModeChange: ((active: boolean) => void) | null = null, pointerReady = false;
   const key = (x: number, z: number): string => Math.round(x / grid) + ':' + Math.round(z / grid);
   const withinWorld = (x: number, z: number): boolean =>
     Math.abs(x) <= halfWorld - grid / 2 && Math.abs(z) <= halfWorld - grid / 2;
   const wallId = (cell: string, side: WallSide): string => cell + ':' + side;
   const getNearestFloor = (x: number, z: number): FloorCell | null => {
-    let nearest: FloorCell | null = null;
-    let distance = grid * grid * 2.3;
+    let nearest: FloorCell | null = null, distance = grid * grid * 2.3;
     for (const floor of floors.values()) {
-      const dx = floor.x - x;
-      const dz = floor.z - z;
-      const next = dx * dx + dz * dz;
-      if (next < distance) { nearest = floor; distance = next; }
+      const d = (floor.x - x) ** 2 + (floor.z - z) ** 2;
+      if (d < distance) { nearest = floor; distance = d; }
     }
     return nearest;
   };
   const costs = (type: PieceType): { wood: number; stone: number } => ({
-    wood: type === 'floor' ? GAME_CONFIG.floorCostWood
-      : type === 'wall' ? GAME_CONFIG.wallCostWood : GAME_CONFIG.roofCostWood,
+    wood: type === 'floor' ? GAME_CONFIG.floorCostWood : type === 'wall' ? GAME_CONFIG.wallCostWood : GAME_CONFIG.roofCostWood,
     stone: type === 'roof' ? GAME_CONFIG.roofCostStone : 0,
   });
   const affordable = (type: PieceType): boolean => {
@@ -61,134 +50,129 @@ export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
     return inventory.getCount('wood') >= cost.wood && inventory.getCount('stone') >= cost.stone;
   };
   const slopeIsValid = (x: number, z: number): boolean => {
-    const half = grid / 2;
-    const heights = [sampleHeight(x - half, z - half), sampleHeight(x + half, z - half),
-      sampleHeight(x - half, z + half), sampleHeight(x + half, z + half)];
-    return (Math.max(...heights) - Math.min(...heights)) / (grid * Math.SQRT2)
-      <= GAME_CONFIG.floorSlopeLimit;
+    const h = grid / 2;
+    const values = [sampleHeight(x-h,z-h),sampleHeight(x+h,z-h),sampleHeight(x-h,z+h),sampleHeight(x+h,z+h)];
+    return (Math.max(...values) - Math.min(...values)) / (grid * Math.SQRT2) <= GAME_CONFIG.floorSlopeLimit;
   };
   const wallPosition = (floor: FloorCell, side: WallSide): THREE.Vector3 => {
-    const offset = grid / 2;
-    const x = floor.x + (side === 'east' ? offset : side === 'west' ? -offset : 0);
-    const z = floor.z + (side === 'south' ? offset : side === 'north' ? -offset : 0);
-    return new THREE.Vector3(x, floor.y + GAME_CONFIG.floorThickness / 2
-      + GAME_CONFIG.wallHeight / 2, z);
+    const h = grid / 2;
+    return new THREE.Vector3(floor.x + (side === 'east' ? h : side === 'west' ? -h : 0),
+      floor.y + GAME_CONFIG.floorThickness / 2 + GAME_CONFIG.wallHeight / 2,
+      floor.z + (side === 'south' ? h : side === 'north' ? -h : 0));
   };
-  const allWallsExist = (cell: string): boolean =>
-    (['north', 'south', 'east', 'west'] as WallSide[]).every((side) => walls.has(wallId(cell, side)));
-
-  function place(): string {
+  const hasAllWalls = (cell: string): boolean =>
+    (['north','south','east','west'] as WallSide[]).every(side => walls.has(wallId(cell, side)));
+  const getRoofFootprint = (): boolean => {
+    if (!floors.size || [...floors.keys()].some(cell => !hasAllWalls(cell))) return false;
+    const cells = [...floors.values()];
+    const minX = Math.min(...cells.map(f => f.x)) - grid/2, maxX = Math.max(...cells.map(f => f.x)) + grid/2;
+    const minZ = Math.min(...cells.map(f => f.z)) - grid/2, maxZ = Math.max(...cells.map(f => f.z)) + grid/2;
+    roofCenter.set((minX+maxX)/2, Math.max(...cells.map(f => f.y)) + GAME_CONFIG.floorThickness/2
+      + GAME_CONFIG.wallHeight + GAME_CONFIG.roofThickness/2, (minZ+maxZ)/2);
+    roofScale.set(maxX-minX, 1, maxZ-minZ);
+    roofKey = [...floors.keys()].sort().join('|');
+    return true;
+  };
+  const close = (): void => {
+    active = false; renderer.hideGhost(); onModeChange?.(false);
+    showMessage?.('Build mode closed.');
+  };
+  const place = (): string => {
     if (!valid) return 'That piece cannot be placed there.';
     if (!affordable(selected)) return 'Not enough resources for ' + selected + '.';
     if (selected === 'floor' && floors.has(floorKey)) return 'A floor already occupies that cell.';
     if (selected === 'wall' && walls.has(wallKey)) return 'A wall already occupies that edge.';
-    if (selected === 'roof' && roofs.has(floorKey)) return 'A roof already covers that cell.';
-    if (!renderer.place(selected, preview, pieceRotation)) return 'Build piece limit reached.';
-    const cost = costs(selected);
-    if (cost.stone) inventory.remove('stone', cost.stone);
+    if (!renderer.place(selected, preview, pieceRotation, selected === 'roof' ? roofScale : undefined))
+      return 'Build piece limit reached.';
+    const cost = costs(selected); if (cost.stone) inventory.remove('stone', cost.stone);
     inventory.remove('wood', cost.wood);
-    if (selected === 'floor') {
-      floors.set(floorKey, { x: preview.x, z: preview.z,
-        y: sampleHeight(preview.x, preview.z) + GAME_CONFIG.floorThickness / 2 });
-    } else if (selected === 'wall') walls.add(wallKey);
-    else roofs.add(floorKey);
+    if (selected === 'floor') floors.set(floorKey, { x: preview.x, z: preview.z,
+      y: sampleHeight(preview.x, preview.z) + GAME_CONFIG.floorThickness/2 });
+    else if (selected === 'wall') walls.add(wallKey);
     return selected[0].toUpperCase() + selected.slice(1) + ' placed.';
-  }
+  };
   const handleClick = (event: MouseEvent): void => {
     if (!active || event.button !== 0 || deadCheck?.()) return;
-    event.preventDefault();
-    showMessage?.(place());
+    event.preventDefault(); showMessage?.(place());
   };
   const handleContextMenu = (event: MouseEvent): void => {
-    if (!active) return;
-    event.preventDefault();
-    active = false;
-    renderer.hideGhost();
-    showMessage?.('Build mode closed.');
+    if (active) { event.preventDefault(); close(); }
   };
-
+  const handleMouseMove = (event: MouseEvent): void => {
+    if (!inputElement || !active) return;
+    const rect = inputElement.getBoundingClientRect();
+    mouse.set(((event.clientX-rect.left)/rect.width)*2-1, -((event.clientY-rect.top)/rect.height)*2+1);
+    pointerReady = true;
+  };
+  const terrainPoint = (): THREE.Vector3 | null => {
+    if (!camera || !terrain || !pointerReady) return null;
+    raycaster.setFromCamera(mouse, camera);
+    const hit = raycaster.intersectObject(terrain, true)[0];
+    return hit?.point ?? null;
+  };
   return {
     get active(): boolean { return active; },
     handleKeyDown(event, notify): boolean {
       if (event.code === 'KeyB') {
-        event.preventDefault();
-        if (event.repeat) return true;
-        active = !active;
-        if (!active) renderer.hideGhost();
-        notify(active ? 'Build mode · 1 Floor · 2 Wall · 3 Roof · Click place · R rotate'
-          : 'Build mode closed.');
+        event.preventDefault(); if (event.repeat) return true;
+        active = !active; if (!active) renderer.hideGhost();
+        onModeChange?.(active);
+        notify(active ? 'Build mode · move cursor to aim · 1 Floor · 2 Wall · 3 Roof · Click place · R rotate · Right-click exit' : 'Build mode closed.');
         return true;
       }
       if (!active) return false;
       if (event.code === 'Digit1' || event.code === 'Numpad1') selected = 'floor';
       else if (event.code === 'Digit2' || event.code === 'Numpad2') selected = 'wall';
       else if (event.code === 'Digit3' || event.code === 'Numpad3') selected = 'roof';
-      else if (event.code === 'KeyR') {
-        event.preventDefault();
-        if (!event.repeat) rotation = (rotation + Math.PI / 2) % (Math.PI * 2);
-        return true;
-      } else if (event.code === 'KeyE' || event.code === 'KeyF') {
-        event.preventDefault();
-        return true;
-      } else return false;
-      event.preventDefault();
-      if (!event.repeat) notify('Selected: ' + selected[0].toUpperCase() + selected.slice(1));
+      else if (event.code === 'KeyR') { event.preventDefault(); if (!event.repeat) rotation = (rotation+Math.PI/2)%(Math.PI*2); return true; }
+      else if (event.code === 'KeyE' || event.code === 'KeyF') { event.preventDefault(); return true; }
+      else return false;
+      event.preventDefault(); if (!event.repeat) notify('Selected: '+selected[0].toUpperCase()+selected.slice(1));
       return true;
     },
-    attachInput(element, notify, isDead): void {
-      inputElement = element;
-      showMessage = notify;
-      deadCheck = isDead;
+    attachInput(element, activeCamera, ground, notify, isDead, modeChange): void {
+      inputElement = element; camera = activeCamera; terrain = ground;
+      showMessage = notify; deadCheck = isDead; onModeChange = modeChange;
       element.addEventListener('click', handleClick);
       element.addEventListener('contextmenu', handleContextMenu);
+      element.addEventListener('mousemove', handleMouseMove);
     },
-    update(player): void {
+    update(): void {
       if (!active) return;
-      const distance = GAME_CONFIG.buildPreviewDistance;
-      const targetX = player.position.x - Math.sin(player.rotation.y) * distance;
-      const targetZ = player.position.z - Math.cos(player.rotation.y) * distance;
-      const snappedX = Math.round(targetX / grid) * grid;
-      const snappedZ = Math.round(targetZ / grid) * grid;
-      const cell = key(snappedX, snappedZ);
-      valid = false;
-      pieceRotation = rotation;
+      const point = terrainPoint(); if (!point) { valid = false; renderer.hideGhost(); return; }
+      const x = Math.round(point.x/grid)*grid, z = Math.round(point.z/grid)*grid;
+      const cell = key(x,z); valid = false; pieceRotation = rotation;
       let ghostRotation = rotation;
       if (selected === 'floor') {
-        floorKey = cell;
-        const groundY = sampleHeight(snappedX, snappedZ);
-        preview.set(snappedX, groundY + GAME_CONFIG.floorThickness / 2, snappedZ);
-        valid = withinWorld(snappedX, snappedZ) && !floors.has(cell) && slopeIsValid(snappedX, snappedZ)
-          && !isBuildBlocked(snappedX, snappedZ, GAME_CONFIG.buildObstacleRadius);
+        floorKey = cell; preview.set(x, sampleHeight(x,z)+GAME_CONFIG.floorThickness/2,z);
+        valid = withinWorld(x,z) && !floors.has(cell) && slopeIsValid(x,z)
+          && !isBuildBlocked(x,z,GAME_CONFIG.buildObstacleRadius);
       } else {
-        const floor = getNearestFloor(targetX, targetZ);
-        if (!floor) preview.set(snappedX, sampleHeight(snappedX, snappedZ) + 1, snappedZ);
+        const floor = getNearestFloor(point.x,point.z);
+        if (!floor) preview.set(x,sampleHeight(x,z)+1,z);
         else {
-          floorKey = key(floor.x, floor.z);
+          floorKey = key(floor.x,floor.z);
           if (selected === 'wall') {
-            const facing = player.rotation.y + rotation;
+            const facing = Math.atan2(point.x-floor.x, point.z-floor.z);
             const side: WallSide = Math.abs(Math.sin(facing)) > Math.abs(Math.cos(facing))
-              ? (Math.sin(facing) < 0 ? 'east' : 'west')
-              : (Math.cos(facing) < 0 ? 'south' : 'north');
-            wallKey = wallId(floorKey, side);
-            preview.copy(wallPosition(floor, side));
-            ghostRotation = side === 'east' || side === 'west' ? Math.PI / 2 : 0;
-            pieceRotation = ghostRotation;
-            valid = withinWorld(preview.x, preview.z) && !walls.has(wallKey)
-              && !isBuildBlocked(preview.x, preview.z, GAME_CONFIG.buildObstacleRadius);
+              ? (Math.sin(facing)>0?'east':'west') : (Math.cos(facing)>0?'south':'north');
+            wallKey = wallId(floorKey,side); preview.copy(wallPosition(floor,side));
+            ghostRotation = side==='east'||side==='west'?Math.PI/2:0; pieceRotation = ghostRotation;
+            valid = withinWorld(preview.x,preview.z) && !walls.has(wallKey)
+              && !isBuildBlocked(preview.x,preview.z,GAME_CONFIG.buildObstacleRadius);
           } else {
-            preview.set(floor.x, floor.y + GAME_CONFIG.floorThickness / 2
-              + GAME_CONFIG.wallHeight + GAME_CONFIG.roofThickness / 2, floor.z);
-            valid = allWallsExist(floorKey) && !roofs.has(floorKey)
-              && !isBuildBlocked(floor.x, floor.z, GAME_CONFIG.buildObstacleRadius);
+            valid = getRoofFootprint() && !isBuildBlocked(roofCenter.x,roofCenter.z,GAME_CONFIG.buildObstacleRadius);
+            preview.copy(roofCenter);
           }
         }
       }
-      renderer.showGhost(selected, preview, ghostRotation, valid);
+      renderer.showGhost(selected,preview,ghostRotation,valid,selected==='roof'?roofScale:undefined);
     },
     dispose(): void {
       if (inputElement) {
-        inputElement.removeEventListener('click', handleClick);
-        inputElement.removeEventListener('contextmenu', handleContextMenu);
+        inputElement.removeEventListener('click',handleClick);
+        inputElement.removeEventListener('contextmenu',handleContextMenu);
+        inputElement.removeEventListener('mousemove',handleMouseMove);
       }
       renderer.dispose();
     },
