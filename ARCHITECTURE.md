@@ -23,7 +23,7 @@
 - Press **B** to toggle build mode. **1** selects Floor, **2** Wall, **3** Roof.
 - Build mode releases pointer lock and displays the normal cursor. Aim by moving the cursor over the terrain; the translucent preview follows the cursor and snaps to the build grid.
 - **Left click** places; **R** rotates; **right click** or **B** exits. Normal mouse-look pointer capture is restored outside build mode.
-- Floors are 4m × 4m. Walls are 6m tall and 2m wide. Roof preview and placed roof scale to the rectangular footprint of the current floor layout.
+- Floors are square, 4m × 4m. Walls are 6m tall and 4m wide, matching one floor tile along each edge. Roof preview and placed roof scale to the rectangular footprint of the current floor layout.
 - Floors cost 2 wood, walls 3 wood, and roofs 2 wood plus 1 stone. Costs are deducted only after a valid placement.
 - Floors require reasonably flat, clear ground. Walls snap to floor edges. Roof placement requires all four wall edges on every placed floor cell.
 - Each piece type uses an InstancedMesh. Built pieces last for the current session only.
