@@ -132,7 +132,10 @@ function startGame(): void {
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
     buildMode.attachInput(renderer.domElement, camera, terrain, (message) => hud.showMessage(message), () => isDead,
-      (active) => cameraController.setPointerLockEnabled(!active));
+      (active) => {
+        cameraController.setPointerLockEnabled(!active);
+        document.body.classList.toggle('build-mode', active);
+      });
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', clearKeys);
