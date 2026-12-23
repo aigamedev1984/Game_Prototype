@@ -16,7 +16,7 @@
 - `src/inventory.ts` — session-only wood, stone, and berries.
 - `src/hud.ts`, `src/death-screen.ts` — HUD and death/restart overlay.
 - `src/buildPieces.ts` — instanced floors, walls, roofs, and scalable preview meshes.
-- `src/buildMode.ts` — cursor-directed build placement, snapping, validation, costs, and session-only building records.
+- `src/buildMode.ts` — cursor-directed build placement, snapping, validation, costs, session-only building records, and shelter detection.
 - `src/main.ts` — composition, input, render loop, survival, and cleanup.
 
 ## Build mode — scale and cursor refinement
@@ -36,10 +36,11 @@
 
 ## Survival rules
 - Hunger drains over time; zero hunger causes starvation damage.
-- Exposed players lose health at night. Shelter detection is implemented in the next Milestone 4 reply.
+- Exposed players lose health at night. A floor cell is sheltered only after all four surrounding walls and a roof have been placed over it. Shelter protection is session-only and stops the configured night-cold damage while the player stands on that cell.
 - Zero health triggers the death screen; restart reloads the same seeded world.
 
 ## Milestone status
 - Milestones 1–3 complete and browser-verified.
 - Milestone 4 Replies 1–2 verified by the user.
-- Scale and cursor-directed build refinement implemented; awaiting browser verification.
+- Scale and cursor-directed build refinement verified by the user.
+- Milestone 4 Reply 3 shelter detection implemented; awaiting browser verification.

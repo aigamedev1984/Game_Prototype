@@ -28,9 +28,6 @@ function disposeScene(scene: THREE.Scene): void {
   materials.forEach((material) => material.dispose());
 }
 
-function isInSheltered(): boolean {
-  return false;
-}
 
 function startGame(): void {
   const mount = document.querySelector<HTMLDivElement>('#app');
@@ -150,7 +147,7 @@ function startGame(): void {
       previousTime = time;
       const clockState = gameClock.update(time);
       const statsState = stats.update(elapsed,
-        clockState.phase === 'night' && !isInSheltered());
+        clockState.phase === 'night' && !buildMode.isInShelter(player.object.position));
       if (!isDead && statsState.health <= 0) {
         isDead = true;
         keys.clear();

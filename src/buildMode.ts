@@ -13,6 +13,7 @@ export interface BuildMode {
     showMessage: (message: string) => void, isDead: () => boolean,
     onModeChange: (active: boolean) => void): void;
   update(player: THREE.Object3D): void;
+  isInShelter(position: THREE.Vector3): boolean;
   dispose(): void;
 }
 
@@ -20,6 +21,7 @@ export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
   isBuildBlocked: (x: number, z: number, radius: number) => boolean): BuildMode {
   const renderer = createBuildPieces(scene), sampleHeight = createHeightSampler(GAME_CONFIG.worldSeed);
   const floors = new Map<string, FloorCell>(), walls = new Set<string>();
+  const roofedCells = new Set<string>();
   const grid = GAME_CONFIG.buildGridSize, halfWorld = GAME_CONFIG.worldSize / 2;
   const preview = new THREE.Vector3(), roofScale = new THREE.Vector3(1, 1, 1);
   const floorScale = new THREE.Vector3(grid, 1, grid);
@@ -90,6 +92,7 @@ export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
     if (selected === 'floor') floors.set(floorKey, { x: preview.x, z: preview.z,
       y: sampleHeight(preview.x, preview.z) + GAME_CONFIG.floorThickness/2 });
     else if (selected === 'wall') walls.add(wallKey);
+    else floors.forEach((_floor, cell) => roofedCells.add(cell));
     return selected[0].toUpperCase() + selected.slice(1) + ' placed.';
   };
   const handleClick = (event: MouseEvent): void => {
@@ -137,6 +140,10 @@ export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
       element.addEventListener('click', handleClick);
       element.addEventListener('contextmenu', handleContextMenu);
       element.addEventListener('mousemove', handleMouseMove);
+    },
+    isInShelter(position): boolean {
+      const cell = key(Math.round(position.x / grid) * grid, Math.round(position.z / grid) * grid);
+      return roofedCells.has(cell) && floors.has(cell) && hasAllWalls(cell);
     },
     update(): void {
       if (!active) return;
