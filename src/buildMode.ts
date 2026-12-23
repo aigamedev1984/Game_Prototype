@@ -22,6 +22,7 @@ export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
   const floors = new Map<string, FloorCell>(), walls = new Set<string>();
   const grid = GAME_CONFIG.buildGridSize, halfWorld = GAME_CONFIG.worldSize / 2;
   const preview = new THREE.Vector3(), roofScale = new THREE.Vector3(1, 1, 1);
+  const floorScale = new THREE.Vector3(grid, 1, grid);
   const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2(0, 0);
   let active = false, valid = false, selected: PieceType = 'floor';
   let rotation = 0, pieceRotation = 0, floorKey = '', wallKey = '';
@@ -82,7 +83,7 @@ export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
     if (!affordable(selected)) return 'Not enough resources for ' + selected + '.';
     if (selected === 'floor' && floors.has(floorKey)) return 'A floor already occupies that cell.';
     if (selected === 'wall' && walls.has(wallKey)) return 'A wall already occupies that edge.';
-    if (!renderer.place(selected, preview, pieceRotation, selected === 'roof' ? roofScale : undefined))
+    if (!renderer.place(selected, preview, pieceRotation, selected === 'roof' ? roofScale : selected === 'floor' ? floorScale : undefined))
       return 'Build piece limit reached.';
     const cost = costs(selected); if (cost.stone) inventory.remove('stone', cost.stone);
     inventory.remove('wood', cost.wood);
@@ -166,7 +167,7 @@ export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
           }
         }
       }
-      renderer.showGhost(selected,preview,ghostRotation,valid,selected==='roof'?roofScale:undefined);
+      renderer.showGhost(selected,preview,ghostRotation,valid,selected==='roof'?roofScale:selected==='floor'?floorScale:undefined);
     },
     dispose(): void {
       if (inputElement) {
