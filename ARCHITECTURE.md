@@ -43,4 +43,4 @@
 - Milestones 1–3 complete and browser-verified.
 - Milestone 4 Replies 1–2 verified by the user.
 - Scale and cursor-directed build refinement verified by the user.
-- Milestone 4 Reply 3 shelter detection implemented; awaiting browser verification.
+- Milestone 4 Reply 3 shelter detection implemented; temporary test shelter spawned ahead of the player for browser verification. Remove this QA shelter after verification.

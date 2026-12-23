@@ -61,6 +61,12 @@ function startGame(): void {
     scene.add(terrain);
     const buildMode = createBuildMode(scene, inventory,
       (x, z, radius) => worldObjects.isBuildBlocked(x, z, radius));
+    // Temporary QA structure: remove after shelter protection is verified.
+    const testShelterCenter = player.object.position.clone().add(
+      new THREE.Vector3(0, 0, -GAME_CONFIG.buildGridSize * 2.5));
+    if (!buildMode.addTemporaryTestShelter(testShelterCenter)) {
+      console.warn('Temporary shelter test setup could not be created.');
+    }
     const hint = document.createElement('div');
     hint.className = 'game-controls';
     hint.textContent = 'WASD move · E harvest · F eat · B build · Click to capture mouse · Esc release';
