@@ -61,24 +61,29 @@ function startGame(): void {
     scene.add(terrain);
     const buildMode = createBuildMode(scene, inventory,
       (x, z, radius) => worldObjects.isBuildBlocked(x, z, radius));
-    // Temporary QA structure: remove after shelter protection is verified.
-    const testShelterCenter = player.object.position.clone().add(
-      new THREE.Vector3(0, 0, -GAME_CONFIG.buildGridSize * 2.5));
-    if (!buildMode.addTemporaryTestShelter(testShelterCenter)) {
-      console.warn('Temporary shelter test setup could not be created.');
-    }
     const hint = document.createElement('div');
     hint.className = 'game-controls';
-    hint.textContent = 'WASD move · E harvest · F eat · B build · Click to capture mouse · Esc release';
+    hint.textContent = 'WASD move · E harvest · F eat · B build · Hold Z to rest in a shelter · Click to capture mouse · Esc release';
     mount.appendChild(hint);
 
     let isDead = false;
+    let isResting = false;
+    let restBlockedUntilKeyRelease = false;
     const keys = new Set<string>();
+    const previousPlayerPosition = new THREE.Vector3();
     const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD',
       'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (isDead) { event.preventDefault(); return; }
       if (buildMode.handleKeyDown(event, (message) => hud.showMessage(message))) return;
+      if (event.code === 'KeyZ') {
+        event.preventDefault();
+        if (!buildMode.active && !event.repeat) {
+          keys.add('KeyZ');
+          restBlockedUntilKeyRelease = false;
+        }
+        return;
+      }
       if (event.code === 'KeyE') {
         event.preventDefault();
         if (event.repeat) return;
@@ -126,8 +131,18 @@ function startGame(): void {
       }
       if (movementKeys.has(event.code)) { event.preventDefault(); keys.add(event.code); }
     };
-    const handleKeyUp = (event: KeyboardEvent): void => { keys.delete(event.code); };
-    const clearKeys = (): void => keys.clear();
+    const handleKeyUp = (event: KeyboardEvent): void => {
+      keys.delete(event.code);
+      if (event.code === 'KeyZ') {
+        isResting = false;
+        restBlockedUntilKeyRelease = false;
+      }
+    };
+    const clearKeys = (): void => {
+      keys.clear();
+      isResting = false;
+      restBlockedUntilKeyRelease = false;
+    };
     const handleVisibilityChange = (): void => { if (document.hidden) clearKeys(); };
     const resize = (): void => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -151,16 +166,29 @@ function startGame(): void {
       const elapsed = previousTime === 0 ? 0 : Math.max(0, (time - previousTime) / 1000);
       const delta = Math.min(elapsed, 0.05);
       previousTime = time;
-      const clockState = gameClock.update(time);
+      previousPlayerPosition.copy(player.object.position);
+      if (!isDead) player.update(delta, keys, cameraController.yaw);
+      const movedThisFrame = previousPlayerPosition.distanceToSquared(player.object.position) > 0.000001;
+      if (movedThisFrame && keys.has('KeyZ')) restBlockedUntilKeyRelease = true;
+      const sheltered = !isDead && buildMode.isInShelter(player.object.position);
+      const healthBeforeUpdate = stats.getState().health;
+      isResting = !isDead && !buildMode.active && keys.has('KeyZ')
+        && !restBlockedUntilKeyRelease && !movedThisFrame && sheltered && healthBeforeUpdate < 100;
+      const clockState = gameClock.update(time,
+        isResting ? GAME_CONFIG.restTimeMultiplier : 1);
       const statsState = stats.update(elapsed,
-        clockState.phase === 'night' && !buildMode.isInShelter(player.object.position));
+        clockState.phase === 'night' && !sheltered, isResting);
+      if (isResting && statsState.health >= 100) {
+        isResting = false;
+        restBlockedUntilKeyRelease = true;
+      }
       if (!isDead && statsState.health <= 0) {
         isDead = true;
         keys.clear();
+        isResting = false;
         deathScreen.show();
       }
       lighting.update(clockState.progress);
-      if (!isDead) player.update(delta, keys, cameraController.yaw);
       if (!isDead) buildMode.update(player.object);
       worldObjects.updateVisibility(player.object.position);
       bushes.updateVisibility(player.object.position);
@@ -170,7 +198,7 @@ function startGame(): void {
       const target = bushTarget && (!objectTarget || bushTarget.distance <= objectTarget.distance)
         ? bushTarget : objectTarget;
       hud.update(time, inventory.getCount('wood'), inventory.getCount('stone'),
-        inventory.getCount('berries'), target, statsState, clockState);
+        inventory.getCount('berries'), target, statsState, clockState, isResting, sheltered);
       renderer.render(scene, camera);
       animationFrame = window.requestAnimationFrame(render);
     };

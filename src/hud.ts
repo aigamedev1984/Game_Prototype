@@ -8,7 +8,8 @@ export interface HudTarget {
 
 export interface GameHud {
   update(frameTimeMs: number, woodCount: number, stoneCount: number, berryCount: number,
-    target: HudTarget | null, stats: PlayerStatsState, clock: GameClockState): void;
+    target: HudTarget | null, stats: PlayerStatsState, clock: GameClockState,
+    resting: boolean, sheltered: boolean): void;
   showMessage(message: string): void;
   dispose(): void;
 }
@@ -98,7 +99,7 @@ export function createHud(mount: HTMLElement, worldSeed: number, stackLimit: num
   let messageUntil = 0;
 
   return {
-    update(frameTime, wood, stone, berries, target, stats, clock): void {
+    update(frameTime, wood, stone, berries, target, stats, clock, resting, sheltered): void {
       if (sampleStart === null) sampleStart = frameTime;
       frameCount += 1;
       const elapsed = frameTime - sampleStart;
@@ -116,19 +117,34 @@ export function createHud(mount: HTMLElement, worldSeed: number, stackLimit: num
       const timeLabel = 'Day ' + clock.dayNumber + ' · ' + clock.phase.toUpperCase();
       if (time.value.textContent !== timeLabel) time.value.textContent = timeLabel;
 
+      if (resting) {
+        interaction.textContent = 'Resting...';
+        interaction.classList.remove('is-message', 'is-sheltered');
+        interaction.classList.add('is-resting');
+        interaction.hidden = false;
+        return;
+      }
+      interaction.classList.remove('is-resting');
       if (activeMessage && frameTime < messageUntil) {
         interaction.textContent = activeMessage;
         interaction.classList.add('is-message');
+        interaction.classList.remove('is-sheltered');
         interaction.hidden = false;
         return;
       }
       activeMessage = '';
       interaction.classList.remove('is-message');
-      if (target?.kind === 'bush') interaction.textContent = 'Press E to harvest berries';
-      else if (target) interaction.textContent = 'Press E to '
-        + (target.kind === 'tree' ? 'chop tree' : 'mine rock')
-        + ' · ' + target.hitsRemaining + '/3 hits left';
-      interaction.hidden = !target;
+      if (sheltered) {
+        interaction.textContent = 'Hold Z to rest';
+        interaction.classList.add('is-sheltered');
+      } else {
+        interaction.classList.remove('is-sheltered');
+        if (target?.kind === 'bush') interaction.textContent = 'Press E to harvest berries';
+        else if (target) interaction.textContent = 'Press E to '
+          + (target.kind === 'tree' ? 'chop tree' : 'mine rock')
+          + ' · ' + target.hitsRemaining + '/3 hits left';
+      }
+      interaction.hidden = !sheltered && !target;
     },
     showMessage(message): void {
       activeMessage = message;

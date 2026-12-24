@@ -6,6 +6,7 @@ export const GAME_CONFIG = {
   spawnClearRadius: 38, objectViewDistance: 260, harvestRange: 4,
   dayLengthSeconds: 240, hungerDrainPerSecond: 0.08,
   starvationHealthDrainPerSecond: 0.25, nightColdHealthDrainPerSecond: 0.6944444,
+  restTimeMultiplier: 8, restHealthRestorePerSecond: 0.35,
   berriesPerBush: 3, berryHungerRestore: 18,
   buildGridSize: BUILD_GRID_SIZE, // Square floor footprint.
   buildPreviewDistance: 2.5,
