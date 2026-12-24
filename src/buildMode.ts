@@ -143,6 +143,10 @@ export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
       element.addEventListener('contextmenu', handleContextMenu);
       element.addEventListener('mousemove', handleMouseMove);
     },
+    isInShelter(position): boolean {
+      const cell = key(Math.round(position.x / grid) * grid, Math.round(position.z / grid) * grid);
+      return roofedCells.has(cell) && floors.has(cell) && hasAllWalls(cell);
+    },
     addStarterShelter(center): boolean {
       const x = Math.round(center.x / grid) * grid;
       const z = Math.round(center.z / grid) * grid;
