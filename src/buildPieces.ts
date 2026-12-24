@@ -7,6 +7,7 @@ export interface BuildPieceRenderer {
     scale?: THREE.Vector3): void;
   hideGhost(): void;
   place(type: PieceType, position: THREE.Vector3, rotation: number, scale?: THREE.Vector3): boolean;
+  setShelterView(inside: boolean): void;
   dispose(): void;
 }
 
@@ -41,6 +42,17 @@ export function createBuildPieces(scene: THREE.Scene): BuildPieceRenderer {
   }
   scene.add(group);
   const dummy = new THREE.Object3D();
+  let shelterViewActive = false;
+  const setShelterView = (inside: boolean): void => {
+    if (shelterViewActive === inside) return;
+    shelterViewActive = inside;
+    for (const type of ['wall', 'roof'] as const) {
+      materials[type].transparent = inside;
+      materials[type].opacity = inside ? (type === 'roof' ? 0.12 : 0.18) : 1;
+      materials[type].depthWrite = !inside;
+      materials[type].needsUpdate = true;
+    }
+  };
   const applyTransform = (object: THREE.Object3D, position: THREE.Vector3,
     rotation: number, scale?: THREE.Vector3): void => {
     object.position.copy(position); object.rotation.set(0, rotation, 0);
@@ -62,6 +74,7 @@ export function createBuildPieces(scene: THREE.Scene): BuildPieceRenderer {
       meshes[type].instanceMatrix.needsUpdate = true; meshes[type].computeBoundingSphere();
       return true;
     },
+    setShelterView,
     dispose(): void {
       scene.remove(group);
       Object.values(geometries).forEach((geometry) => geometry.dispose());

@@ -171,6 +171,7 @@ function startGame(): void {
       const movedThisFrame = previousPlayerPosition.distanceToSquared(player.object.position) > 0.000001;
       if (movedThisFrame && keys.has('KeyZ')) restBlockedUntilKeyRelease = true;
       const sheltered = !isDead && buildMode.isInShelter(player.object.position);
+      buildMode.setShelterView(sheltered);
       const healthBeforeUpdate = stats.getState().health;
       isResting = !isDead && !buildMode.active && keys.has('KeyZ')
         && !restBlockedUntilKeyRelease && !movedThisFrame && sheltered && healthBeforeUpdate < 100;

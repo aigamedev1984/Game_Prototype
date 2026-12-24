@@ -35,6 +35,7 @@
 - While inside a shelter, hold **Z** to rest. The game clock advances at **8×** speed and health restores at **0.35 points per real second**.
 - Hunger continues to drain during rest. Rest stops when **Z** is released, the player moves, or health reaches 100. Movement while Z remains held does not automatically restart rest; release and press Z again.
 - The HUD shows **Hold Z to rest** inside a shelter and **Resting...** while resting.
+- While the player is sheltered, the built walls fade to 18% opacity and the roof to 12%, allowing the third-person camera to see the player inside. They return to fully opaque when the player leaves.
 
 ## Rendering and performance
 - High-performance WebGL renderer; device pixel ratio capped at 1.75.

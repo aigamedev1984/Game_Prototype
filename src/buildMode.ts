@@ -14,6 +14,7 @@ export interface BuildMode {
     onModeChange: (active: boolean) => void): void;
   update(player: THREE.Object3D): void;
   isInShelter(position: THREE.Vector3): boolean;
+  setShelterView(inside: boolean): void;
   dispose(): void;
 }
 
@@ -144,6 +145,9 @@ export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
     isInShelter(position): boolean {
       const cell = key(Math.round(position.x / grid) * grid, Math.round(position.z / grid) * grid);
       return roofedCells.has(cell) && floors.has(cell) && hasAllWalls(cell);
+    },
+    setShelterView(inside): void {
+      renderer.setShelterView(inside);
     },
     update(): void {
       if (!active) return;
