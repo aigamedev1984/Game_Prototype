@@ -14,6 +14,7 @@ export interface BuildMode {
     onModeChange: (active: boolean) => void): void;
   update(player: THREE.Object3D): void;
   isInShelter(position: THREE.Vector3): boolean;
+  addStarterShelter(center: THREE.Vector3): boolean;
   setShelterView(inside: boolean): void;
   dispose(): void;
 }
@@ -142,9 +143,36 @@ export function createBuildMode(scene: THREE.Scene, inventory: Inventory,
       element.addEventListener('contextmenu', handleContextMenu);
       element.addEventListener('mousemove', handleMouseMove);
     },
-    isInShelter(position): boolean {
-      const cell = key(Math.round(position.x / grid) * grid, Math.round(position.z / grid) * grid);
-      return roofedCells.has(cell) && floors.has(cell) && hasAllWalls(cell);
+    addStarterShelter(center): boolean {
+      const x = Math.round(center.x / grid) * grid;
+      const z = Math.round(center.z / grid) * grid;
+      const cell = key(x, z);
+      if (floors.has(cell)) return false;
+
+      const floor: FloorCell = {
+        x, z, y: sampleHeight(x, z) + GAME_CONFIG.floorThickness / 2,
+      };
+      const floorPosition = new THREE.Vector3(x, floor.y, z);
+      if (!renderer.place('floor', floorPosition, 0, floorScale)) return false;
+      floors.set(cell, floor);
+
+      const sides: WallSide[] = ['north', 'south', 'east', 'west'];
+      for (const side of sides) {
+        const wall = wallPosition(floor, side);
+        const wallRotation = side === 'east' || side === 'west' ? Math.PI / 2 : 0;
+        if (!renderer.place('wall', wall, wallRotation)) return false;
+        walls.add(wallId(cell, side));
+      }
+
+      const roofPosition = new THREE.Vector3(
+        x,
+        floor.y + GAME_CONFIG.floorThickness / 2
+          + GAME_CONFIG.wallHeight + GAME_CONFIG.roofThickness / 2,
+        z,
+      );
+      if (!renderer.place('roof', roofPosition, 0, roofScale.set(grid, 1, grid))) return false;
+      roofedCells.add(cell);
+      return true;
     },
     setShelterView(inside): void {
       renderer.setShelterView(inside);

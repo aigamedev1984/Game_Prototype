@@ -61,6 +61,12 @@ function startGame(): void {
     scene.add(terrain);
     const buildMode = createBuildMode(scene, inventory,
       (x, z, radius) => worldObjects.isBuildBlocked(x, z, radius));
+    // Starter shelter: free, ready to use, and recreated for every new session.
+    const starterShelterCenter = player.object.position.clone().add(
+      new THREE.Vector3(0, 0, -GAME_CONFIG.buildGridSize * 2.5));
+    if (!buildMode.addStarterShelter(starterShelterCenter)) {
+      console.warn('Starter shelter could not be created.');
+    }
     const hint = document.createElement('div');
     hint.className = 'game-controls';
     hint.textContent = 'WASD move · E harvest · F eat · B build · Hold Z to rest in a shelter · Click to capture mouse · Esc release';

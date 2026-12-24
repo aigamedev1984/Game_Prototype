@@ -31,6 +31,7 @@
 
 ## Shelter and resting
 - A player is sheltered only while standing on a floor cell with all four surrounding walls and a roof above it.
+- A free starter shelter spawns ahead of the player at the start of every new session. It is included in the world automatically and does not deduct inventory resources.
 - A completed roof marks its covered floor cells as sheltered. Shelter protection stops configured night-cold damage; the shelter must be player-built and lasts for the current session.
 - While inside a shelter, hold **Z** to rest. The game clock advances at **8×** speed and health restores at **0.35 points per real second**.
 - Hunger continues to drain during rest. Rest stops when **Z** is released, the player moves, or health reaches 100. Movement while Z remains held does not automatically restart rest; release and press Z again.
@@ -50,5 +51,5 @@
 ## Milestone status
 - Milestones 1–3 complete and browser-verified.
 - Milestone 4 build mode, building scale/cursor refinements, and shelter protection verified by the user.
-- Temporary shelter test structure and its setup code have been removed.
+- The starter shelter is intentionally enabled and will remain until requested otherwise.
 - Milestone 4 resting and HUD integration implemented; awaiting browser verification.
