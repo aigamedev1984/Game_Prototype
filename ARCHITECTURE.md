@@ -33,9 +33,9 @@
 - A player is sheltered only while standing on a floor cell with all four surrounding walls and a roof above it.
 - A free starter shelter spawns ahead of the player at the start of every new session. It is included in the world automatically and does not deduct inventory resources.
 - A completed roof marks its covered floor cells as sheltered. Shelter protection stops configured night-cold damage; the shelter must be player-built and lasts for the current session.
-- While inside a shelter, hold **Z** to rest. The game clock advances at **8×** speed and health restores at **0.35 points per real second**.
-- Hunger continues to drain during rest. Rest stops when **Z** is released, the player moves, or health reaches 100. Movement while Z remains held does not automatically restart rest; release and press Z again.
-- The HUD shows **Hold Z to rest** inside a shelter and **Resting...** while resting.
+- While inside a shelter with less than full health, press **Z** once to start resting; press **Z** again to stop. The game clock advances at **8×** speed and health restores at **0.35 points per real second**.
+- Hunger continues to drain during rest. Movement and eating/harvesting inputs are ignored while resting. Rest automatically stops at full health or if the player leaves the shelter.
+- The HUD shows **Press Z to start resting** inside a shelter and **Resting...** while resting. Health is displayed to one decimal place so gradual recovery is visible.
 - While the player is sheltered, the built walls fade to 18% opacity and the roof to 12%, allowing the third-person camera to see the player inside. They return to fully opaque when the player leaves.
 
 ## Rendering and performance

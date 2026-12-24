@@ -12,14 +12,13 @@ export function createGameClock(dayLengthSeconds: number) {
     throw new Error('Game clock setup failed: day length must be greater than zero.');
   }
 
-  let lastUpdate = performance.now();
   let elapsedGameSeconds = 0;
 
-  function update(nowMilliseconds: number, timeMultiplier = 1): GameClockState {
-    const elapsedRealSeconds = Math.max(0, (nowMilliseconds - lastUpdate) / 1000);
-    lastUpdate = nowMilliseconds;
+  function update(elapsedRealSeconds: number, timeMultiplier = 1): GameClockState {
+    const elapsed = Math.min(0.05, Math.max(0,
+      Number.isFinite(elapsedRealSeconds) ? elapsedRealSeconds : 0));
     const multiplier = Number.isFinite(timeMultiplier) ? Math.max(0, timeMultiplier) : 1;
-    elapsedGameSeconds += elapsedRealSeconds * multiplier;
+    elapsedGameSeconds += elapsed * multiplier;
 
     const secondsIntoDay = elapsedGameSeconds % dayLengthSeconds;
     const progress = secondsIntoDay / dayLengthSeconds;

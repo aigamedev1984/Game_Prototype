@@ -35,10 +35,10 @@ function createBar(label: string): { panel: HTMLDivElement; fill: HTMLDivElement
   return { panel, fill, value };
 }
 
-function setBar(bar: ReturnType<typeof createBar>, amount: number): void {
-  const value = String(Math.round(amount));
+function setBar(bar: ReturnType<typeof createBar>, amount: number, precision = 0): void {
+  const value = amount.toFixed(precision);
   if (bar.value.textContent === value) return;
-  bar.fill.style.width = value + '%';
+  bar.fill.style.width = Math.max(0, Math.min(100, amount)) + '%';
   bar.value.textContent = value;
 }
 
@@ -112,7 +112,7 @@ export function createHud(mount: HTMLElement, worldSeed: number, stackLimit: num
         const value = count + '/' + stackLimit;
         if (rows[index].textContent !== value) rows[index].textContent = value;
       });
-      setBar(health, stats.health);
+      setBar(health, stats.health, 1);
       setBar(hunger, stats.hunger);
       const timeLabel = 'Day ' + clock.dayNumber + ' · ' + clock.phase.toUpperCase();
       if (time.value.textContent !== timeLabel) time.value.textContent = timeLabel;
@@ -135,7 +135,7 @@ export function createHud(mount: HTMLElement, worldSeed: number, stackLimit: num
       activeMessage = '';
       interaction.classList.remove('is-message');
       if (sheltered) {
-        interaction.textContent = 'Hold Z to rest';
+        interaction.textContent = 'Press Z to start resting';
         interaction.classList.add('is-sheltered');
       } else {
         interaction.classList.remove('is-sheltered');

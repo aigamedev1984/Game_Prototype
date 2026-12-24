@@ -53,7 +53,8 @@ function startGame(): void {
 
     const inventory = createInventory(20);
     const stats = createPlayerStats(GAME_CONFIG.hungerDrainPerSecond,
-      GAME_CONFIG.starvationHealthDrainPerSecond, GAME_CONFIG.nightColdHealthDrainPerSecond);
+      GAME_CONFIG.starvationHealthDrainPerSecond, GAME_CONFIG.nightColdHealthDrainPerSecond,
+      GAME_CONFIG.restHealthRestorePerSecond);
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
     const hud = createHud(mount, GAME_CONFIG.worldSeed, inventory.stackLimit);
     const deathScreen = createDeathScreen(mount, () => window.location.reload());
@@ -69,25 +70,43 @@ function startGame(): void {
     }
     const hint = document.createElement('div');
     hint.className = 'game-controls';
-    hint.textContent = 'WASD move · E harvest · F eat · B build · Hold Z to rest in a shelter · Click to capture mouse · Esc release';
+    hint.textContent = 'WASD move · E harvest · F eat · B build · Press Z to start/stop resting in a shelter · Click to capture mouse · Esc release';
     mount.appendChild(hint);
 
     let isDead = false;
     let isResting = false;
-    let restBlockedUntilKeyRelease = false;
     const keys = new Set<string>();
-    const previousPlayerPosition = new THREE.Vector3();
     const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD',
       'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (isDead) { event.preventDefault(); return; }
+      if (isResting) {
+        event.preventDefault();
+        if (event.code === 'KeyZ' && !event.repeat) {
+          isResting = false;
+          hud.showMessage('Resting stopped.');
+        }
+        return;
+      }
       if (buildMode.handleKeyDown(event, (message) => hud.showMessage(message))) return;
       if (event.code === 'KeyZ') {
         event.preventDefault();
-        if (!buildMode.active && !event.repeat) {
-          keys.add('KeyZ');
-          restBlockedUntilKeyRelease = false;
+        if (event.repeat) return;
+        if (buildMode.active) {
+          hud.showMessage('Exit build mode before resting.');
+          return;
         }
+        if (!buildMode.isInShelter(player.object.position)) {
+          hud.showMessage('You must be inside a shelter to rest.');
+          return;
+        }
+        if (stats.getState().health >= 100) {
+          hud.showMessage('Your health is already full.');
+          return;
+        }
+        keys.clear();
+        isResting = true;
+        hud.showMessage('Resting...');
         return;
       }
       if (event.code === 'KeyE') {
@@ -139,15 +158,10 @@ function startGame(): void {
     };
     const handleKeyUp = (event: KeyboardEvent): void => {
       keys.delete(event.code);
-      if (event.code === 'KeyZ') {
-        isResting = false;
-        restBlockedUntilKeyRelease = false;
-      }
     };
     const clearKeys = (): void => {
       keys.clear();
       isResting = false;
-      restBlockedUntilKeyRelease = false;
     };
     const handleVisibilityChange = (): void => { if (document.hidden) clearKeys(); };
     const resize = (): void => {
@@ -172,22 +186,20 @@ function startGame(): void {
       const elapsed = previousTime === 0 ? 0 : Math.max(0, (time - previousTime) / 1000);
       const delta = Math.min(elapsed, 0.05);
       previousTime = time;
-      previousPlayerPosition.copy(player.object.position);
-      if (!isDead) player.update(delta, keys, cameraController.yaw);
-      const movedThisFrame = previousPlayerPosition.distanceToSquared(player.object.position) > 0.000001;
-      if (movedThisFrame && keys.has('KeyZ')) restBlockedUntilKeyRelease = true;
+      if (!isDead && !isResting) player.update(delta, keys, cameraController.yaw);
       const sheltered = !isDead && buildMode.isInShelter(player.object.position);
       buildMode.setShelterView(sheltered);
-      const healthBeforeUpdate = stats.getState().health;
-      isResting = !isDead && !buildMode.active && keys.has('KeyZ')
-        && !restBlockedUntilKeyRelease && !movedThisFrame && sheltered && healthBeforeUpdate < 100;
-      const clockState = gameClock.update(time,
+      if (isResting && !sheltered) {
+        isResting = false;
+        hud.showMessage('Resting stopped because you left the shelter.');
+      }
+      const clockState = gameClock.update(delta,
         isResting ? GAME_CONFIG.restTimeMultiplier : 1);
-      const statsState = stats.update(elapsed,
+      const statsState = stats.update(delta,
         clockState.phase === 'night' && !sheltered, isResting);
       if (isResting && statsState.health >= 100) {
         isResting = false;
-        restBlockedUntilKeyRelease = true;
+        hud.showMessage('Health fully restored.');
       }
       if (!isDead && statsState.health <= 0) {
         isDead = true;
