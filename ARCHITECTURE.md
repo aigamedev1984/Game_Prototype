@@ -18,12 +18,14 @@
 - `src/health.ts` — reusable health state and `applyDamage(target, amount, source)`. Damage sources include a damage type for future resistances.
 - `src/events.ts` — typed event bus for combat, inventory, building, phases, messages, and scenario outcomes.
 - `src/fixedStepLoop.ts` — fixed 60 Hz simulation accumulator with a catch-up cap and per-step error isolation.
-- `src/debugOverlay.ts` — F3 performance panel for FPS, active enemies, draw calls, and update time.
+- `src/debugOverlay.ts`, `src/debugOverlay.css` — F3 performance panel for FPS, active enemies, draw calls, and update time.
 - `src/inventory.ts` — session-only wood, stone, and berries.
 - `src/hud.ts`, `src/death-screen.ts` — HUD and death/restart overlay. HUD messages are received through the event bus.
 - `src/buildPieces.ts` — instanced floors, walls, roofs, and scalable preview meshes.
 - `src/buildMode.ts` — cursor-directed build placement, snapping, validation, costs, session-only building records, starter shelter, and shelter detection.
-- `src/main.ts` — composition root, input routing, fixed simulation updates, render loop, and cleanup.
+- `src/gameInput.ts` — keyboard input and action routing, independent of rendering.
+- `src/gameSimulation.ts` — fixed-step player, survival, shelter, and phase simulation.
+- `src/main.ts` — composition root, renderer setup, presentation loop, and cleanup.
 
 ## Simulation and rendering
 - The simulation advances at **60 updates per second**, independent of the monitor refresh rate.

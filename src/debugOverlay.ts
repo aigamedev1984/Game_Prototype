@@ -1,3 +1,4 @@
+import './debugOverlay.css';
 import { PERFORMANCE_CONFIG } from './config/performance';
 
 export interface DebugOverlay {

@@ -178,35 +178,3 @@ body.build-mode { cursor: crosshair; }
   border-color: rgba(174, 218, 164, 0.55);
   background: rgba(42, 65, 43, 0.9);
 }
-
-
-/* F3 performance diagnostics; hidden until explicitly opened. */
-.debug-overlay {
-  position: absolute;
-  z-index: 8;
-  top: 16px;
-  right: 16px;
-  min-width: 220px;
-  padding: 12px 14px;
-  border: 1px solid rgba(163, 206, 167, 0.45);
-  border-radius: 8px;
-  color: #eaf4e8;
-  background: rgba(12, 22, 16, 0.92);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
-  font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
-  pointer-events: none;
-}
-.debug-overlay[hidden] { display: none; }
-.debug-overlay > strong {
-  display: block;
-  margin-bottom: 6px;
-  color: #bfe4b9;
-  letter-spacing: 0.08em;
-}
-.debug-overlay-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-}
-.debug-overlay-row span { color: rgba(234, 244, 232, 0.68); }
-.debug-overlay-row b { font-variant-numeric: tabular-nums; }

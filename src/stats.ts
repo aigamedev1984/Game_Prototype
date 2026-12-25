@@ -1,5 +1,12 @@
 import { applyDamage, createHealth, type DamageSource, type HealthComponent } from './health';
 
+export interface PlayerStats {
+  health: HealthComponent;
+  update(elapsedSeconds: number, exposedToNightCold?: boolean, resting?: boolean): PlayerStatsState;
+  getState(): PlayerStatsState;
+  restoreHunger(amount: number): PlayerStatsState;
+}
+
 export interface PlayerStatsState {
   health: number;
   hunger: number;
@@ -10,7 +17,7 @@ export function createPlayerStats(
   starvationHealthDrainPerSecond: number,
   nightColdHealthDrainPerSecond: number,
   restHealthRestorePerSecond = 0,
-) {
+): PlayerStats {
   if ([hungerDrainPerSecond, starvationHealthDrainPerSecond,
     nightColdHealthDrainPerSecond, restHealthRestorePerSecond].some(rate => rate < 0 || !Number.isFinite(rate))) {
     throw new Error('Player stats setup failed: rates cannot be negative or non-finite.');
