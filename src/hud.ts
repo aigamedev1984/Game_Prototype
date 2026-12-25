@@ -1,5 +1,6 @@
 import type { GameClockState } from './clock';
 import type { PlayerStatsState } from './stats';
+import type { EventBus, GameEvents } from './events';
 
 export interface HudTarget {
   kind: 'tree' | 'rock' | 'bush';
@@ -155,4 +156,8 @@ export function createHud(mount: HTMLElement, worldSeed: number, stackLimit: num
     },
     dispose(): void { root.remove(); interaction.remove(); },
   };
+}
+
+export function connectHudEvents(hud: GameHud, events: EventBus<GameEvents>): () => void {
+  return events.on('messageRequested', ({ message }) => hud.showMessage(message));
 }

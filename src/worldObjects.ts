@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GAME_CONFIG } from './config';
 import { createDensitySampler, createHeightSampler } from './noise';
+import { createNamedRandomStream } from './rng';
 
 type HarvestableKind = 'tree' | 'rock';
 type HarvestResource = 'wood' | 'stone';
@@ -69,21 +70,6 @@ export interface WorldObjects {
   isBuildBlocked(x: number, z: number, radius: number): boolean;
 }
 
-function createSeededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return (): number => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let value = state;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function chunkSeed(seed: number, x: number, z: number): number {
-  return (seed ^ Math.imul(x + 1, 0x9e3779b1) ^ Math.imul(z + 1, 0x85ebca6b)) >>> 0;
-}
-
 function isSteep(
   x: number,
   z: number,
@@ -140,7 +126,7 @@ function createChunkObjects(
   rockMaterial: THREE.Material,
   harvestables: HarvestableObject[],
 ): THREE.Group {
-  const random = createSeededRandom(chunkSeed(GAME_CONFIG.worldSeed, chunkX, chunkZ));
+  const random = createNamedRandomStream(GAME_CONFIG.worldSeed, 'objects', chunkX, chunkZ);
   const trees: TreeInstance[][] = [[], [], []];
   const rocks: RockInstance[] = [];
   const cellsPerSide = 4;

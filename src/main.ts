@@ -2,17 +2,21 @@ import * as THREE from 'three';
 import './style.css';
 import { createBerryBushes } from './bushes';
 import { createBuildMode } from './buildMode';
+import { createDebugOverlay } from './debugOverlay';
+import { createEventBus, type GameEvents } from './events';
+import { createFixedStepLoop } from './fixedStepLoop';
 import { createThirdPersonCamera } from './camera';
 import { createGameClock } from './clock';
 import { GAME_CONFIG } from './config';
 import { createDeathScreen } from './death-screen';
-import { createHud } from './hud';
+import { connectHudEvents, createHud } from './hud';
 import { createInventory } from './inventory';
 import { createDayNightLighting } from './lighting';
 import { createPlayer } from './player';
 import { createPlayerStats } from './stats';
 import { createTerrain } from './terrain';
 import { createWorldObjects } from './worldObjects';
+import { PERFORMANCE_CONFIG } from './config/performance';
 
 function disposeScene(scene: THREE.Scene): void {
   const geometries = new Set<THREE.BufferGeometry>();
@@ -33,6 +37,8 @@ function startGame(): void {
   const mount = document.querySelector<HTMLDivElement>('#app');
   if (!mount) throw new Error('Game startup failed: #app mount element was not found.');
   try {
+    const events = createEventBus<GameEvents>();
+    const fixedLoop = createFixedStepLoop();
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1800);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -57,7 +63,11 @@ function startGame(): void {
       GAME_CONFIG.restHealthRestorePerSecond);
     const cameraController = createThirdPersonCamera(camera, renderer.domElement);
     const hud = createHud(mount, GAME_CONFIG.worldSeed, inventory.stackLimit);
+    const disconnectHudEvents = connectHudEvents(hud, events);
     const deathScreen = createDeathScreen(mount, () => window.location.reload());
+    const disconnectDeathEvents = events.on('playerDied', () => deathScreen.show());
+    const debugOverlay = createDebugOverlay(mount);
+    const notify = (message: string): void => events.emit('messageRequested', { message });
     const terrain = createTerrain();
     scene.add(terrain);
     const buildMode = createBuildMode(scene, inventory,
@@ -79,34 +89,39 @@ function startGame(): void {
     const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD',
       'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
     const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.code === 'F3') {
+        event.preventDefault();
+        if (!event.repeat) debugOverlay.toggle();
+        return;
+      }
       if (isDead) { event.preventDefault(); return; }
       if (isResting) {
         event.preventDefault();
         if (event.code === 'KeyZ' && !event.repeat) {
           isResting = false;
-          hud.showMessage('Resting stopped.');
+          notify('Resting stopped.');
         }
         return;
       }
-      if (buildMode.handleKeyDown(event, (message) => hud.showMessage(message))) return;
+      if (buildMode.handleKeyDown(event, (message) => notify(message))) return;
       if (event.code === 'KeyZ') {
         event.preventDefault();
         if (event.repeat) return;
         if (buildMode.active) {
-          hud.showMessage('Exit build mode before resting.');
+          notify('Exit build mode before resting.');
           return;
         }
         if (!buildMode.isInShelter(player.object.position)) {
-          hud.showMessage('You must be inside a shelter to rest.');
+          notify('You must be inside a shelter to rest.');
           return;
         }
         if (stats.getState().health >= 100) {
-          hud.showMessage('Your health is already full.');
+          notify('Your health is already full.');
           return;
         }
         keys.clear();
         isResting = true;
-        hud.showMessage('Resting...');
+        notify('Resting...');
         return;
       }
       if (event.code === 'KeyE') {
@@ -118,10 +133,10 @@ function startGame(): void {
           const result = bushes.harvestNearest(player.object.position,
             (amount) => inventory.add('berries', amount));
           if (result?.inventoryFull) {
-            hud.showMessage('Berry inventory full (' + inventory.getCount('berries')
+            notify('Berry inventory full (' + inventory.getCount('berries')
               + '/' + inventory.stackLimit + ').');
           } else if (result) {
-            hud.showMessage('+ ' + result.amount + ' berries');
+            notify('+ ' + result.amount + ' berries');
           }
           return;
         }
@@ -130,12 +145,12 @@ function startGame(): void {
         if (!result) return;
         if (result.inventoryFull) {
           const name = result.resource === 'wood' ? 'Wood' : 'Stone';
-          hud.showMessage(name + ' full (' + inventory.getCount(result.resource)
+          notify(name + ' full (' + inventory.getCount(result.resource)
             + '/' + inventory.stackLimit + ').');
         } else if (result.removed) {
-          hud.showMessage('+1 ' + (result.resource === 'wood' ? 'Wood' : 'Stone'));
+          notify('+1 ' + (result.resource === 'wood' ? 'Wood' : 'Stone'));
         } else {
-          hud.showMessage((result.kind === 'tree' ? 'Tree' : 'Rock') + ' hit · '
+          notify((result.kind === 'tree' ? 'Tree' : 'Rock') + ' hit · '
             + (3 - result.hitsRemaining) + '/3');
         }
         return;
@@ -144,12 +159,12 @@ function startGame(): void {
         event.preventDefault();
         if (event.repeat) return;
         if (inventory.getCount('berries') < 1) {
-          hud.showMessage('No berries to eat. Harvest a berry bush first.');
+          notify('No berries to eat. Harvest a berry bush first.');
           return;
         }
         if (inventory.remove('berries')) {
           const restored = stats.restoreHunger(GAME_CONFIG.berryHungerRestore);
-          hud.showMessage('Ate 1 berry · hunger +' + GAME_CONFIG.berryHungerRestore
+          notify('Ate 1 berry · hunger +' + GAME_CONFIG.berryHungerRestore
             + ' (' + Math.round(restored.hunger) + '/100)');
         }
         return;
@@ -169,7 +184,7 @@ function startGame(): void {
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
-    buildMode.attachInput(renderer.domElement, camera, terrain, (message) => hud.showMessage(message), () => isDead,
+    buildMode.attachInput(renderer.domElement, camera, terrain, notify, () => isDead,
       (active) => {
         cameraController.setPointerLockEnabled(!active);
         document.body.classList.toggle('build-mode', active);
@@ -182,43 +197,81 @@ function startGame(): void {
 
     let animationFrame = 0;
     let previousTime = 0;
-    const render = (time: number): void => {
-      const elapsed = previousTime === 0 ? 0 : Math.max(0, (time - previousTime) / 1000);
-      const delta = Math.min(elapsed, 0.05);
-      previousTime = time;
-      if (!isDead && !isResting) player.update(delta, keys, cameraController.yaw);
-      const sheltered = !isDead && buildMode.isInShelter(player.object.position);
-      buildMode.setShelterView(sheltered);
-      if (isResting && !sheltered) {
+    let latestClock = gameClock.update(0);
+    let latestStats = stats.getState();
+    let playerSheltered = false;
+    let previousPhase = latestClock.phase;
+    let simulationErrorLogged = false;
+
+    const updateSimulation = (stepDelta: number): void => {
+      if (isDead) return;
+      if (!isResting) player.update(stepDelta, keys, cameraController.yaw);
+
+      playerSheltered = buildMode.isInShelter(player.object.position);
+      buildMode.setShelterView(playerSheltered);
+      if (isResting && !playerSheltered) {
         isResting = false;
-        hud.showMessage('Resting stopped because you left the shelter.');
+        notify('Resting stopped because you left the shelter.');
       }
-      const clockState = gameClock.update(delta,
+
+      latestClock = gameClock.update(stepDelta,
         isResting ? GAME_CONFIG.restTimeMultiplier : 1);
-      const statsState = stats.update(delta,
-        clockState.phase === 'night' && !sheltered, isResting);
-      if (isResting && statsState.health >= 100) {
-        isResting = false;
-        hud.showMessage('Health fully restored.');
+      if (latestClock.phase !== previousPhase) {
+        events.emit('phaseChanged', {
+          previous: previousPhase, current: latestClock.phase, dayNumber: latestClock.dayNumber,
+        });
+        previousPhase = latestClock.phase;
       }
-      if (!isDead && statsState.health <= 0) {
+
+      const healthBeforeUpdate = latestStats.health;
+      latestStats = stats.update(stepDelta,
+        latestClock.phase === 'night' && !playerSheltered, isResting);
+      if (latestStats.health < healthBeforeUpdate) {
+        const source = { id: 'survival', kind: 'environment' as const, damageType: 'environmental' as const };
+        events.emit('playerDamaged', {
+          amount: healthBeforeUpdate - latestStats.health,
+          remainingHealth: latestStats.health,
+          source,
+        });
+      }
+      if (isResting && latestStats.health >= 100) {
+        isResting = false;
+        notify('Health fully restored.');
+      }
+      if (latestStats.health <= 0) {
         isDead = true;
         keys.clear();
         isResting = false;
-        deathScreen.show();
+        events.emit('playerDied', {
+          source: { id: 'survival', kind: 'environment', damageType: 'environmental' },
+        });
       }
-      lighting.update(clockState.progress);
+    };
+
+    const render = (time: number): void => {
+      const elapsed = previousTime === 0 ? 0 : Math.max(0, (time - previousTime) / 1000);
+      previousTime = time;
+      const frameDelta = Math.min(elapsed, PERFORMANCE_CONFIG.maxFrameDeltaSeconds);
+      const stepResult = fixedLoop.advance(frameDelta, updateSimulation, (error) => {
+        if (!simulationErrorLogged) {
+          console.error('[Simulation] A fixed update failed. The render loop will continue.', error);
+          simulationErrorLogged = true;
+        }
+      });
+
+      lighting.update(latestClock.progress);
       if (!isDead) buildMode.update(player.object);
       worldObjects.updateVisibility(player.object.position);
       bushes.updateVisibility(player.object.position);
-      cameraController.update(player.object, delta);
+      cameraController.update(player.object, Math.min(frameDelta, 0.05));
       const objectTarget = worldObjects.getNearestHarvestable(player.object.position);
       const bushTarget = bushes.getNearest(player.object.position);
       const target = bushTarget && (!objectTarget || bushTarget.distance <= objectTarget.distance)
         ? bushTarget : objectTarget;
       hud.update(time, inventory.getCount('wood'), inventory.getCount('stone'),
-        inventory.getCount('berries'), target, statsState, clockState, isResting, sheltered);
+        inventory.getCount('berries'), target, latestStats, latestClock, isResting, playerSheltered);
       renderer.render(scene, camera);
+      debugOverlay.update(time, 0, renderer.info.render.calls, stepResult.updateMilliseconds);
       animationFrame = window.requestAnimationFrame(render);
     };
     animationFrame = window.requestAnimationFrame(render);
@@ -236,6 +289,10 @@ function startGame(): void {
       window.removeEventListener('resize', resize);
       window.removeEventListener('pagehide', cleanup);
       cameraController.dispose();
+      disconnectHudEvents();
+      disconnectDeathEvents();
+      events.clear();
+      debugOverlay.dispose();
       hud.dispose();
       deathScreen.dispose();
       hint.remove();

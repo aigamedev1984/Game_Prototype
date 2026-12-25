@@ -2,54 +2,65 @@
 
 ## Project foundation
 - Vite + TypeScript + Three.js (WebGL 2), deployed to GitHub Pages from `main`.
-- `src/config.ts` contains shared world, survival, rest, build dimensions, costs, and capacity tuning.
+- `src/config.ts` contains world, survival, and building tuning.
+- `src/config/performance.ts` contains simulation frequency, catch-up limits, and diagnostic refresh budgets.
 
 ## Runtime modules
-- `src/noise.ts` — deterministic terrain and forest sampling.
+- `src/noise.ts` — deterministic coordinate-based terrain and forest-density sampling.
+- `src/rng.ts` — named Mulberry32 random streams derived from the world seed: terrain, objects, bushes, enemy spawn, and drops.
 - `src/terrain.ts` — terrain chunks and vertex colours.
-- `src/worldObjects.ts` — seeded trees and rocks, instancing, harvesting, and build clearance.
-- `src/bushes.ts` — berry bushes and harvesting.
+- `src/worldObjects.ts` — seeded trees and rocks, instancing, harvesting, and build clearance. Uses the named `objects` stream.
+- `src/bushes.ts` — seeded berry bushes and harvesting. Uses the named `bushes` stream.
 - `src/player.ts` — player model and camera-relative movement.
 - `src/camera.ts` — third-person camera and switchable pointer lock.
-- `src/clock.ts`, `src/lighting.ts` — accelerated-capable day/night clock and lighting.
-- `src/stats.ts` — health, hunger, starvation, exposed-night cold, and resting recovery.
+- `src/clock.ts`, `src/lighting.ts` — day/night clock and lighting.
+- `src/stats.ts` — hunger, survival damage, resting recovery, and the player's generic Health component.
+- `src/health.ts` — reusable health state and `applyDamage(target, amount, source)`. Damage sources include a damage type for future resistances.
+- `src/events.ts` — typed event bus for combat, inventory, building, phases, messages, and scenario outcomes.
+- `src/fixedStepLoop.ts` — fixed 60 Hz simulation accumulator with a catch-up cap and per-step error isolation.
+- `src/debugOverlay.ts` — F3 performance panel for FPS, active enemies, draw calls, and update time.
 - `src/inventory.ts` — session-only wood, stone, and berries.
-- `src/hud.ts`, `src/death-screen.ts` — HUD and death/restart overlay.
+- `src/hud.ts`, `src/death-screen.ts` — HUD and death/restart overlay. HUD messages are received through the event bus.
 - `src/buildPieces.ts` — instanced floors, walls, roofs, and scalable preview meshes.
-- `src/buildMode.ts` — cursor-directed build placement, snapping, validation, costs, session-only building records, and shelter detection.
-- `src/main.ts` — composition, input, render loop, survival, resting, and cleanup.
+- `src/buildMode.ts` — cursor-directed build placement, snapping, validation, costs, session-only building records, starter shelter, and shelter detection.
+- `src/main.ts` — composition root, input routing, fixed simulation updates, render loop, and cleanup.
 
-## Build mode
+## Simulation and rendering
+- The simulation advances at **60 updates per second**, independent of the monitor refresh rate.
+- Rendering remains requestAnimationFrame-driven and can run at up to the display's refresh rate (including 144 Hz).
+- Long frame stalls are clamped, and catch-up simulation work is capped to avoid a spiral of death. A failed simulation update is logged without stopping rendering.
+- Rendering reads the latest simulation state; camera smoothing, visibility updates, HUD drawing, and Three.js rendering remain in the render loop.
+- Press **F3** to show or hide the performance panel. Active enemies currently reports zero until enemy pooling is added in Milestone 5 Reply 2.
+
+## Determinism
+- Tree/rock and berry-bush placement use separate named streams based on the world seed and chunk coordinates.
+- The stream utility retains the previous per-chunk seed calculations and Mulberry32 sequence, preserving the existing forest layout.
+- Terrain height and density use stateless seeded coordinate noise, so they do not depend on update order.
+- No `Math.random()` calls are used for game-world randomness.
+
+## Building and shelter
 - Press **B** to toggle build mode. **1** selects Floor, **2** Wall, **3** Roof.
 - Build mode releases pointer lock and displays the normal cursor. Aim by moving the cursor over terrain; the translucent preview follows the cursor and snaps to the build grid.
 - **Left click** places; **R** rotates; **right click** or **B** exits. Normal mouse-look pointer capture is restored outside build mode.
-- Floors are square, 4m × 4m. Walls are 6m tall and 4m wide, matching one floor tile along each edge. Roof preview and placed roof scale to the rectangular footprint of the current floor layout.
-- Floors cost 2 wood, walls 3 wood, and roofs 2 wood plus 1 stone. Costs are deducted only after a valid placement.
-- Floors require reasonably flat, clear ground. Walls snap to floor edges. Roof placement requires all four wall edges on every placed floor cell.
-- Each piece type uses an InstancedMesh. Built pieces last for the current session only.
-- Wall/player collision is not implemented.
-
-## Shelter and resting
-- A player is sheltered only while standing on a floor cell with all four surrounding walls and a roof above it.
-- A free starter shelter spawns ahead of the player at the start of every new session. It is included in the world automatically and does not deduct inventory resources.
-- A completed roof marks its covered floor cells as sheltered. Shelter protection stops configured night-cold damage; the shelter must be player-built and lasts for the current session.
-- While inside a shelter with less than full health, press **Z** once to start resting; press **Z** again to stop. The game clock advances at **8×** speed and health restores at **0.35 points per real second**.
-- Hunger continues to drain during rest. Movement and eating/harvesting inputs are ignored while resting. Rest automatically stops at full health or if the player leaves the shelter.
-- The HUD shows **Press Z to start resting** inside a shelter and **Resting...** while resting. Health is displayed to one decimal place so gradual recovery is visible.
-- While the player is sheltered, the built walls fade to 18% opacity and the roof to 12%, allowing the third-person camera to see the player inside. They return to fully opaque when the player leaves.
-
-## Rendering and performance
-- High-performance WebGL renderer; device pixel ratio capped at 1.75.
-- Terrain and world objects are chunked/instanced; built pieces use one InstancedMesh per type.
-- Camera and HUD reuse values to reduce per-frame allocations and updates.
+- Floors are square, 4m × 4m. Walls are 6m tall and 4m wide. Roofs scale to the rectangular footprint of the current floor layout.
+- Floors cost 2 wood, walls 3 wood, and roofs 2 wood plus 1 stone. Built pieces last for the current session only.
+- A free starter shelter spawns ahead of the player at the start of every session. While sheltered, walls fade to 18% opacity and the roof to 12% so the player remains visible.
+- A player is sheltered only while standing on a floor cell with four surrounding walls and a roof. Wall collision is not implemented.
 
 ## Survival rules
+- One in-game day lasts 240 real seconds at normal speed.
 - Hunger drains over time; zero hunger causes starvation damage.
-- Exposed players lose health at night. Shelter protection applies only to covered floor cells.
+- Exposed players lose health at night. Shelter protection prevents configured night-cold damage.
+- Inside a shelter, press **Z** to toggle resting. The clock advances at 8× speed and health restores at 0.35 points per real second. Hunger continues to drain. Movement, eating, and harvesting are disabled while resting. Rest stops at full health or when shelter protection is lost.
 - Zero health triggers the death screen; restart reloads the same seeded world.
 
 ## Milestone status
-- Milestones 1–3 complete and browser-verified.
-- Milestone 4 build mode, building scale/cursor refinements, and shelter protection verified by the user.
-- The starter shelter is intentionally enabled and will remain until requested otherwise.
-- Milestone 4 resting and HUD integration implemented; awaiting browser verification.
+- Milestones 1–4 complete and browser-verified.
+- Milestone 5 Reply 1 foundations implemented; waiting for browser verification.
+- Later Milestone 5 replies add data-driven enemies, AI, combat, drops, and the timed scenario.
+
+## Extension points
+- **New enemy:** add one definition to the upcoming `enemyDefs.ts`; enemy systems will consume definitions rather than branch on enemy names.
+- **New weapon:** add one entry to the upcoming `weaponDefs.ts`; attacks will use the generic damage pipeline.
+- **New scenario:** add a data entry to the upcoming `scenarioDef.ts`; scenario rules will be consumed by the scenario system.
+- **New event:** add its payload to `GameEvents` in `src/events.ts`, then emit it from the simulation system and subscribe from the HUD or scenario system.

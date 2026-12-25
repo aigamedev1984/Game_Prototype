@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GAME_CONFIG } from './config';
 import { createDensitySampler, createHeightSampler } from './noise';
+import { createNamedRandomStream } from './rng';
 
 interface Bush {
   position: THREE.Vector3;
@@ -18,17 +19,6 @@ export interface BerryBushes {
   getNearest(position: THREE.Vector3): BerryBushTarget | null;
   harvestNearest(position: THREE.Vector3, addBerries: (amount: number) => boolean):
     { amount: number; inventoryFull: boolean } | null;
-}
-
-function randomFor(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let value = state;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 function steep(x: number, z: number, height: (x: number, z: number) => number): boolean {
@@ -59,9 +49,7 @@ export function createBerryBushes(): BerryBushes {
     for (let cx = 0; cx < perSide; cx += 1) {
       const originX = -half + cx * GAME_CONFIG.chunkSize;
       const originZ = -half + cz * GAME_CONFIG.chunkSize;
-      const seed = (GAME_CONFIG.worldSeed ^ Math.imul(cx + 1, 0x9e3779b1)
-        ^ Math.imul(cz + 1, 0x85ebca6b) ^ 0x51ed270b) >>> 0;
-      const random = randomFor(seed);
+      const random = createNamedRandomStream(GAME_CONFIG.worldSeed, 'bushes', cx, cz);
       const candidates: { x: number; z: number; y: number }[] = [];
       for (let i = 0; i < 9; i += 1) {
         const x = originX + (0.1 + random() * 0.8) * GAME_CONFIG.chunkSize;
