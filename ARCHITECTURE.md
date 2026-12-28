@@ -4,6 +4,7 @@
 - Vite + TypeScript + Three.js (WebGL 2), deployed to GitHub Pages from `main`.
 - `src/config.ts` contains world, survival, and building tuning.
 - `src/config/performance.ts` contains simulation frequency, catch-up limits, and diagnostic refresh budgets.
+- `src/config/enemies.ts` contains enemy pool capacity, deterministic spawn interval/chance, and off-screen dawn cleanup distance.
 
 ## Runtime modules
 - `src/noise.ts` — deterministic coordinate-based terrain and forest-density sampling.
@@ -17,6 +18,8 @@
 - `src/stats.ts` — hunger, survival damage, resting recovery, and the player's generic Health component.
 - `src/health.ts` — reusable health state and `applyDamage(target, amount, source)`. Damage sources include a damage type for future resistances.
 - `src/events.ts` — typed event bus for combat, inventory, building, phases, messages, and scenario outcomes.
+- `src/enemyDefs.ts` — data-only enemy definitions, including health, movement/combat tuning, drops, and phase/biome/distance spawn rules.
+- `src/enemySystem.ts` — preallocated reusable enemy mesh pool, deterministic night spawn decisions, and dawn despawn after enemies leave the camera view.
 - `src/fixedStepLoop.ts` — fixed 60 Hz simulation accumulator with a catch-up cap and per-step error isolation.
 - `src/debugOverlay.ts`, `src/debugOverlay.css` — F3 performance panel for FPS, active enemies, draw calls, and update time.
 - `src/inventory.ts` — session-only wood, stone, and berries.
@@ -32,13 +35,20 @@
 - Rendering remains requestAnimationFrame-driven and can run at up to the display's refresh rate (including 144 Hz).
 - Long frame stalls are clamped, and catch-up simulation work is capped to avoid a spiral of death. A failed simulation update is logged without stopping rendering.
 - Rendering reads the latest simulation state; camera smoothing, visibility updates, HUD drawing, and Three.js rendering remain in the render loop.
-- Press **F3** to show or hide the performance panel. Active enemies currently reports zero until enemy pooling is added in Milestone 5 Reply 2.
+- Enemy spawn decisions run inside fixed simulation updates. Enemy meshes are preallocated and reused; the active-enemy cap is enforced independently of pool capacity.
+- Press **F3** to show or hide the performance panel. It reports FPS, active enemies, draw calls, and fixed-update time.
 
 ## Determinism
 - Tree/rock and berry-bush placement use separate named streams based on the world seed and chunk coordinates.
 - The stream utility retains the previous per-chunk seed calculations and Mulberry32 sequence, preserving the existing forest layout.
 - Terrain height and density use stateless seeded coordinate noise, so they do not depend on update order.
 - No `Math.random()` calls are used for game-world randomness.
+
+## Enemies (Milestone 5 Reply 2)
+- One data-defined Forest Stalker type is shipped. Its definition includes placeholder values for future AI/combat, drops, and spawn rules; later enemy types should be added as definitions rather than special-case code.
+- A named `enemySpawn` RNG stream uses world seed, day number, and time slice. Spawn rolls occur only during phases allowed by the selected definition (currently night), at the configured distance from the player, and below the global active-enemy cap.
+- Enemy meshes are created up front and reused. Enemies remain stationary in this reply; movement, target selection, attacks, damage, and drops are added in later replies.
+- At dawn, active enemies are marked for removal and are returned to the pool once they are both outside the camera frustum and beyond the configured near-view distance. This avoids visibly popping enemies out while the player is looking at them.
 
 ## Building and shelter
 - Press **B** to toggle build mode. **1** selects Floor, **2** Wall, **3** Roof.
@@ -58,8 +68,9 @@
 
 ## Milestone status
 - Milestones 1–4 complete and browser-verified.
-- Milestone 5 Reply 1 foundations implemented; waiting for browser verification.
-- Later Milestone 5 replies add data-driven enemies, AI, combat, drops, and the timed scenario.
+- Milestone 5 Reply 1 foundations implemented and browser-verified.
+- Milestone 5 Reply 2 data-driven enemy definitions, pooling, deterministic night spawning, and dawn cleanup implemented; awaiting browser verification.
+- Later Milestone 5 replies add AI, combat, drops, and the timed scenario.
 
 ## Extension points
 - **New enemy:** add one definition to the upcoming `enemyDefs.ts`; enemy systems will consume definitions rather than branch on enemy names.

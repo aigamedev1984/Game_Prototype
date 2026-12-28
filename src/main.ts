@@ -4,6 +4,7 @@ import { createBerryBushes } from './bushes';
 import { createBuildMode } from './buildMode';
 import { createDebugOverlay } from './debugOverlay';
 import { createEventBus, type GameEvents } from './events';
+import { createEnemySystem } from './enemySystem';
 import { createFixedStepLoop } from './fixedStepLoop';
 import { createGameInput } from './gameInput';
 import { createGameSimulation } from './gameSimulation';
@@ -49,6 +50,7 @@ function startGame(): void {
     mount.appendChild(renderer.domElement);
 
     const lighting = createDayNightLighting(scene);
+    const enemies = createEnemySystem(scene, events);
     const clock = createGameClock(GAME_CONFIG.dayLengthSeconds);
     const worldObjects = createWorldObjects();
     scene.add(worldObjects.group);
@@ -111,7 +113,10 @@ function startGame(): void {
       const elapsed = previousTime === 0 ? 0 : Math.max(0, (time - previousTime) / 1000);
       previousTime = time;
       const frameDelta = Math.min(elapsed, PERFORMANCE_CONFIG.maxFrameDeltaSeconds);
-      const step = fixedLoop.advance(frameDelta, simulation.update, error => {
+      const step = fixedLoop.advance(frameDelta, delta => {
+        simulation.update(delta);
+        if (!state.isDead) enemies.update(simulation.clockState, player.object.position, camera);
+      }, error => {
         if (!simulationErrorLogged) {
           console.error('[Simulation] A fixed update failed. The render loop will continue.', error);
           simulationErrorLogged = true;
@@ -131,7 +136,7 @@ function startGame(): void {
         inventory.getCount('berries'), target, simulation.statsState, simulation.clockState,
         state.isResting, simulation.sheltered);
       renderer.render(scene, camera);
-      debugOverlay.update(time, 0, renderer.info.render.calls, step.updateMilliseconds);
+      debugOverlay.update(time, enemies.activeCount, renderer.info.render.calls, step.updateMilliseconds);
       animationFrame = window.requestAnimationFrame(render);
     };
     animationFrame = window.requestAnimationFrame(render);
@@ -145,6 +150,7 @@ function startGame(): void {
       window.removeEventListener('pagehide', cleanup);
       input.dispose();
       buildMode.dispose();
+      enemies.dispose();
       cameraController.dispose();
       disconnectHudEvents();
       disconnectDeathEvents();
