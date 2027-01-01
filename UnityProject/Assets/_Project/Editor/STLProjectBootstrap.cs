@@ -49,7 +49,7 @@ namespace STL.Editor
             ground.isStatic = true;
 
             GameObject player = new GameObject("Player");
-            player.transform.position = new Vector3(0f, 1.05f, 0f);
+            player.transform.position = new Vector3(0f, 0.05f, 0f);
             CharacterController controller = player.AddComponent<CharacterController>();
             controller.height = 1.8f;
             controller.radius = 0.35f;
