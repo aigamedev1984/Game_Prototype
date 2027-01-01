@@ -1,0 +1,16 @@
+{
+  "name": "STL.Persistence.Contracts",
+  "rootNamespace": "STL.Persistence",
+  "references": [
+    "STL.Core.Contracts"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

@@ -1,0 +1,16 @@
+{
+  "name": "STL.Gameplay.Interaction",
+  "rootNamespace": "STL.Gameplay.Interaction",
+  "references": [
+    "STL.Core.Contracts"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
