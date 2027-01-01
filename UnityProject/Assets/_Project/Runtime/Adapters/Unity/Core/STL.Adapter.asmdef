@@ -1,0 +1,14 @@
+{
+  "name": "STL.Adapters.Unity.Core",
+  "rootNamespace": "STL_Adapters_Unity_Core",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
