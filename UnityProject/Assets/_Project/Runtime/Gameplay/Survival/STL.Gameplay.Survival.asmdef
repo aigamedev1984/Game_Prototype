@@ -1,0 +1,16 @@
+{
+  "name": "STL.Gameplay.Survival",
+  "rootNamespace": "STL.Gameplay.Survival",
+  "references": [
+    "STL.Core.Contracts"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
