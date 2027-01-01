@@ -53,7 +53,7 @@ Steps:
 1. Pin Unity Editor and package versions; configure Windows target, Input System, quality defaults, folder conventions and asset serialization policy.
 2. Validate all assembly definitions, references, acyclic dependency graph and pure-domain boundary.
 3. Establish stable IDs, ENU metre coordinates, local-origin conversion, deterministic random streams and content-version contracts.
-4. Establish simulation timing, pause/time-scale ownership, input sampling and lifecycle/shutdown behavior.
+4. Establish simulation timing, pause/time-scale ownership, centralized player input action ownership, Dynamic Update sampling, fixed-step buffering and lifecycle/shutdown behavior.
 5. Add module contracts for player, inventory, harvesting, survival, time/weather, construction, world, interaction and persistence.
 6. Establish test layers: .NET domain regression, Unity EditMode, Unity PlayMode, and later built-player smoke/performance tests.
 7. Add a minimal bootstrap/composition root and a deterministic test scene after the Editor compilation gate is available.
@@ -167,7 +167,7 @@ Steps:
 ## Current implementation status (2027-01-01)
 
 - **Phase 0:** substantially complete; legacy feature inventory and preservation matrix exist.
-- **Phase 1:** partial. Project metadata, package pins, engine-independent domain modules, adapters, deterministic primitives and .NET regression verification exist. Unity Editor compilation, project settings validation, composition root, scene, EditMode execution and Windows build have not been verified.
+- **Phase 1:** partial. Project metadata, package pins, engine-independent domain modules, adapters, deterministic primitives, centralized player input ownership and .NET regression verification exist. Unity Editor compilation, project settings validation, composition root, scene, EditMode execution and Windows build have not been verified.
 - **Phase 2:** partial domain and adapter foundations exist for movement, camera, inventory, harvesting, health/hunger, clock, resting and shelter. No runnable scene, HUD, PlayMode verification, thirst, stamina, complete interaction UX, death/restart presentation or full playable loop yet.
 - **Phase 3:** construction domain and service adapter exist. Build-mode UI/ghost, construction presentation/colliders, crafting and save persistence remain.
 - **Phases 4–9:** planned, not complete.
