@@ -26,15 +26,6 @@ namespace STL.Editor
         [MenuItem("STL/Setup/Create Survival Vertical Slice Scene")]
         public static void CreateSurvivalVerticalSliceScene()
         {
-            // Make the initial development target explicit instead of relying on local Editor defaults.
-            EditorUserBuildSettings.SwitchActiveBuildTarget(
-                BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
-            PlayerSettings.activeInputHandler = PlayerSettings.ActiveInputHandler.InputSystemPackage;
-            PlayerSettings.productName = "Saint Louis Survival";
-            PlayerSettings.defaultScreenWidth = 1600;
-            PlayerSettings.defaultScreenHeight = 900;
-            PlayerSettings.runInBackground = true;
-
             EnsureFolder("Assets/_Project", "Scenes");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -115,6 +106,18 @@ namespace STL.Editor
             {
                 new EditorBuildSettingsScene(ScenePath, true)
             };
+
+            // Apply platform settings only after the scene is safely saved: switching build targets
+            // can trigger an Editor reload on machines currently targeting another platform.
+            PlayerSettings.activeInputHandler = PlayerSettings.ActiveInputHandler.InputSystemPackage;
+            PlayerSettings.productName = "Saint Louis Survival";
+            PlayerSettings.defaultScreenWidth = 1600;
+            PlayerSettings.defaultScreenHeight = 900;
+            PlayerSettings.runInBackground = true;
+            if (!EditorUserBuildSettings.SwitchActiveBuildTarget(
+                BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+                throw new System.InvalidOperationException("Unity could not switch to the Windows Standalone build target.");
+
             Selection.activeGameObject = player;
             Debug.Log("Created the STL survival integration scene. This is a foundation scene, not the complete playable vertical slice.");
         }
