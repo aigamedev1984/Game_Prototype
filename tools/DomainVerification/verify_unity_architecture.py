@@ -13,6 +13,7 @@ REQUIRED_DOMAIN_ASSEMBLIES = {
     "STL.Core.Contracts",
     "STL.Gameplay.Survival",
     "STL.Gameplay.Inventory",
+    "STL.Gameplay.Harvesting",
     "STL.Gameplay.TimeWeather",
     "STL.Gameplay.Player",
     "STL.World.Procedural",
