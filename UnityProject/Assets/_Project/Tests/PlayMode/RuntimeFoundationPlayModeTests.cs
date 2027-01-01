@@ -3,6 +3,9 @@ using System.Reflection;
 using NUnit.Framework;
 using STL.Adapters.Unity.Survival;
 using STL.Adapters.Unity.Time;
+using STL.Adapters.Unity.Player;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -22,6 +25,36 @@ namespace STL.Tests.PlayMode
 
             Assert.That(clock.Current.SecondsIntoDay, Is.GreaterThan(initialSeconds));
             Object.Destroy(clockObject);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator PlayerMotorMovesForwardFromBufferedKeyboardInput()
+        {
+            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            GameObject player = new GameObject("Test Player");
+            player.transform.position = new Vector3(0f, 0.05f, 0f);
+            CharacterController controller = player.AddComponent<CharacterController>();
+            controller.height = 1.8f;
+            controller.radius = 0.35f;
+            controller.center = new Vector3(0f, 0.9f, 0f);
+
+            PlayerInputAdapter input = player.AddComponent<PlayerInputAdapter>();
+            PlayerMotorAdapter motor = player.AddComponent<PlayerMotorAdapter>();
+            FieldInfo inputField = typeof(PlayerMotorAdapter).GetField(
+                "playerInput", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(inputField, Is.Not.Null);
+            inputField.SetValue(motor, input);
+
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+            yield return new WaitForSeconds(0.12f);
+
+            Assert.That(player.transform.position.z, Is.GreaterThan(0.2f));
+
+            InputSystem.RemoveDevice(keyboard);
+            Object.Destroy(player);
+            Object.Destroy(ground);
             yield return null;
         }
 
