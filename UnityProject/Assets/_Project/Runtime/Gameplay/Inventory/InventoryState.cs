@@ -37,7 +37,7 @@ namespace STL.Gameplay.Inventory
         {
             int total = 0;
             for (int i = 0; i < _slots.Length; i++)
-                if (_slots[i].HasValue && _slots[i].Value.ItemId == itemId) total += _slots[i].Value.Quantity;
+                if (_slots[i].HasValue) total += _slots[i].GetValueOrDefault().ItemId == itemId ? _slots[i].GetValueOrDefault().Quantity : 0;
             return total;
         }
 
