@@ -3,13 +3,13 @@ using STL.Adapters.Unity.Inventory;
 using STL.Adapters.Unity.Survival;
 using STL.Gameplay.Harvesting;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace STL.Adapters.Unity.Player
 {
     public sealed class PlayerInteractionAdapter : MonoBehaviour
     {
         [SerializeField] private Camera viewCamera;
+        [SerializeField] private PlayerInputAdapter playerInput;
         [SerializeField] private InventoryRuntimeAdapter inventory;
         [SerializeField] private SurvivalRuntimeAdapter survival;
         [SerializeField] private LayerMask interactableLayers = -1;
@@ -17,30 +17,17 @@ namespace STL.Adapters.Unity.Player
         [SerializeField] private string berriesItemId = "stl:item:berries";
         [SerializeField, Min(1)] private int berryHungerRestore = 18;
 
-        private InputAction _interactAction;
-        private InputAction _eatAction;
-        private InputAction _restAction;
 
         private void Awake()
         {
             if (viewCamera == null) viewCamera = Camera.main;
-            _interactAction = new InputAction("Interact", InputActionType.Button, "<Keyboard>/e");
-            _eatAction = new InputAction("Eat", InputActionType.Button, "<Keyboard>/f");
-            _restAction = new InputAction("Rest", InputActionType.Button, "<Keyboard>/z");
-        }
-
-        private void OnEnable()
-        {
-            _interactAction.Enable();
-            _eatAction.Enable();
-            _restAction.Enable();
         }
 
         private void Update()
         {
             if (survival == null || !survival.IsAlive) return;
 
-            if (_restAction.WasPressedThisFrame())
+            if (playerInput != null && playerInput.RestPressed)
             {
                 if (survival.IsResting) survival.StopResting();
                 else if (!survival.TryBeginResting())
@@ -49,8 +36,8 @@ namespace STL.Adapters.Unity.Player
             }
 
             if (survival.IsResting) return;
-            if (_interactAction.WasPressedThisFrame()) TryInteract();
-            if (_eatAction.WasPressedThisFrame()) TryEat();
+            if (playerInput != null && playerInput.InteractPressed) TryInteract();
+            if (playerInput != null && playerInput.EatPressed) TryEat();
         }
 
         private void TryInteract()
@@ -79,20 +66,6 @@ namespace STL.Adapters.Unity.Player
                 return;
             }
             survival.RestoreHunger(berryHungerRestore);
-        }
-
-        private void OnDisable()
-        {
-            _interactAction.Disable();
-            _eatAction.Disable();
-            _restAction.Disable();
-        }
-
-        private void OnDestroy()
-        {
-            _interactAction?.Dispose();
-            _eatAction?.Dispose();
-            _restAction?.Dispose();
         }
 
         private void OnValidate()
