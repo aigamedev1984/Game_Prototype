@@ -12,6 +12,7 @@ namespace STL.Adapters.Unity.Time
         private double _timeMultiplier = 1.0;
 
         public WorldClockSnapshot Current { get; private set; }
+        public event Action<TimeOfDayPhase, TimeOfDayPhase, long> PhaseChanged;
         public double TimeMultiplier => _timeMultiplier;
 
         private void Awake()
@@ -22,7 +23,10 @@ namespace STL.Adapters.Unity.Time
 
         private void FixedUpdate()
         {
+            TimeOfDayPhase previousPhase = Current.Phase;
             Current = _clock.Advance(UnityEngine.Time.fixedDeltaTime, _timeMultiplier);
+            if (Current.Phase != previousPhase)
+                PhaseChanged?.Invoke(previousPhase, Current.Phase, Current.DayNumber);
         }
 
         public void SetTimeMultiplier(double multiplier)
