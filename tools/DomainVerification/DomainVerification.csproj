@@ -14,6 +14,8 @@
     <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/Harvesting/*.cs" Link="Harvesting/%(Filename)%(Extension)" />
     <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/Construction/*.cs" Link="Construction/%(Filename)%(Extension)" />
     <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/TimeWeather/*.cs" Link="TimeWeather/%(Filename)%(Extension)" />
+    <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/Interaction/*.cs" Link="Interaction/%(Filename)%(Extension)" />
+    <Compile Include="../../UnityProject/Assets/_Project/Runtime/Persistence/*.cs" Link="Persistence/%(Filename)%(Extension)" />
     <Compile Include="../../UnityProject/Assets/_Project/Runtime/World/Procedural/*.cs" Link="World/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
