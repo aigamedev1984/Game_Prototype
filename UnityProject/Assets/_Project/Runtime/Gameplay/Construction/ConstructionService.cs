@@ -281,7 +281,7 @@ namespace STL.Gameplay.Construction
 
             double half = _config.GridSize / 2.0;
             double east = floor.Position.East + (side == WallSide.East ? half : side == WallSide.West ? -half : 0.0);
-            double north = floor.Position.North + (side == WallSide.South ? half : side == WallSide.North ? -half : 0.0);
+            double north = floor.Position.North + (side == WallSide.North ? half : side == WallSide.South ? -half : 0.0);
             if (!WithinWorld(east, north) || blocked)
                 return Fail(ConstructionOutcome.InvalidLocation, structureId, "Wall placement is blocked.");
             if (!_inventory.TryRemove(_config.WoodItemId, _config.WallWoodCost))
@@ -447,8 +447,8 @@ namespace STL.Gameplay.Construction
             GridCell cell = edge.Cell;
             switch (edge.Side)
             {
-                case WallSide.North: return new WallEdge(new GridCell(cell.X, cell.Z - 1), WallSide.South);
-                case WallSide.South: return new WallEdge(new GridCell(cell.X, cell.Z + 1), WallSide.North);
+                case WallSide.North: return new WallEdge(new GridCell(cell.X, cell.Z + 1), WallSide.South);
+                case WallSide.South: return new WallEdge(new GridCell(cell.X, cell.Z - 1), WallSide.North);
                 case WallSide.East: return new WallEdge(new GridCell(cell.X + 1, cell.Z), WallSide.West);
                 default: return new WallEdge(new GridCell(cell.X - 1, cell.Z), WallSide.East);
             }
