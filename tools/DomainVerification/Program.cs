@@ -1,0 +1,56 @@
+using STL.Core;
+using STL.Gameplay.Inventory;
+using STL.Gameplay.Survival;
+using STL.Gameplay.TimeWeather;
+using STL.World.Procedural;
+
+static void Check(bool condition, string message)
+{
+    if (!condition) throw new InvalidOperationException(message);
+}
+
+var first = new DeterministicRandom(24681357UL, 17UL);
+var second = new DeterministicRandom(24681357UL, 17UL);
+for (int i = 0; i < 1000; i++)
+    Check(first.NextUInt() == second.NextUInt(), "PCG streams must be reproducible.");
+
+var idWood = StableId.Create("stl:item:wood");
+var inventory = new InventoryState(2);
+Check(inventory.TryAdd(idWood, 25, 20), "Inventory should split a valid stack across slots.");
+Check(inventory.Count(idWood) == 25 && inventory.UsedSlots == 2, "Inventory quantities/slots are incorrect.");
+Check(!inventory.TryAdd(idWood, 16, 20), "Inventory must reject an overflowing transfer atomically.");
+Check(inventory.Count(idWood) == 25, "Rejected inventory transfer must not mutate state.");
+Check(inventory.TryRemove(idWood, 5) && inventory.Count(idWood) == 20, "Inventory removal failed.");
+
+var clock = new WorldClock(240.0);
+var atStart = clock.Advance(0.0);
+var atNight = clock.Advance(168.0);
+Check(atStart.DayNumber == 1 && atStart.Phase == TimeOfDayPhase.Dawn, "Clock start state is incorrect.");
+Check(atNight.Phase == TimeOfDayPhase.Night, "Clock night transition is incorrect.");
+var nextDay = clock.Advance(72.0);
+Check(nextDay.DayNumber == 2 && nextDay.Phase == TimeOfDayPhase.Dawn, "Clock day rollover is incorrect.");
+
+var vitals = new SurvivalVitals();
+var rules = new SurvivalRules(new SurvivalRates(0.08, 0.25, 0.6944444, 0.35));
+var step = rules.Step(vitals, 10.0, exposedToNight: true, resting: false);
+Check(Math.Abs(step.HungerLost - 0.8) < 0.000001, "Hunger drain differs from the legacy prototype.");
+Check(Math.Abs(step.HealthLost - 6.944444) < 0.00001, "Night exposure damage differs from the legacy prototype.");
+var healing = rules.Step(vitals, 10.0, exposedToNight: false, resting: true);
+Check(healing.HealthRestored > 0.0, "Resting should restore health.");
+
+var roadId = StableId.Create("stl:road:fixture-1");
+var buildingId = StableId.Create("stl:building:fixture-1");
+var frameId = StableId.Create("stl:frame:local-test");
+var road = new CityRoadDefinition(roadId, "residential", new[] {
+    new WorldPoint(0, 0, 0), new WorldPoint(100, 0, 0)
+});
+var building = new CityBuildingDefinition(buildingId, "residential_lowrise", new[] {
+    new WorldPoint(10, 10, 0), new WorldPoint(20, 10, 0), new WorldPoint(20, 20, 0), new WorldPoint(10, 20, 0)
+}, BuildingHeightBasis.Estimated, 8.5);
+var blueprint = new CityWorldBlueprint("offline-fixture", frameId, 123UL, new[] { road }, new[] { building });
+Check(blueprint.Roads.Length == 1 && blueprint.Buildings.Length == 1, "Local city blueprint did not retain its features.");
+int variantA = ProceduralVariation.SelectVariant(123UL, buildingId, "appearance-1", 7);
+int variantB = ProceduralVariation.SelectVariant(123UL, buildingId, "appearance-1", 7);
+Check(variantA == variantB && variantA >= 0 && variantA < 7, "Appearance variation must be deterministic and bounded.");
+
+Console.WriteLine("PASS: deterministic RNG, inventory, world clock, survival rules, local city blueprint, and stable procedural variation.");
