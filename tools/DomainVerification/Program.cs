@@ -107,7 +107,7 @@ for (int i = 0; i < roofAfterExpansion.Count; i++)
     if (roofAfterExpansion[i].Type == ConstructionPieceType.Roof) roofPiece = roofAfterExpansion[i];
 Check(roofPiece != null && Math.Abs(roofPiece.Width - 8.0) < 0.000001,
     "Roof must dynamically expand to fit all floor tiles.");
-Check(Math.Abs(roofPiece.Position.Up - 6.18) < 0.000001 && Math.Abs(roofPiece.Position.North) < 0.000001,
+Check(Math.Abs(roofPiece!.Position.Up - 6.18) < 0.000001 && Math.Abs(roofPiece.Position.North) < 0.000001,
     "Roof elevation must use the Up axis, not North.");
 Check(!construction.IsInShelter(new WorldPoint(4, 0, 0)), "Unwalled extension must not count as sheltered.");
 foreach (WallSide side in new[] { WallSide.North, WallSide.South, WallSide.East })
