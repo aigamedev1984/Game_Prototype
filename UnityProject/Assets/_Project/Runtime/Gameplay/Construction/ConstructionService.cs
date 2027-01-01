@@ -70,7 +70,7 @@ namespace STL.Gameplay.Construction
             ValidatePositive(roofThickness, nameof(roofThickness));
             ValidatePositive(worldHalfExtent, nameof(worldHalfExtent));
             if (worldHalfExtent <= gridSize / 2.0) throw new ArgumentOutOfRangeException(nameof(worldHalfExtent));
-            if (!Finite(maximumSlopeRatio) || maximumSlopeRatio < 0.0) throw new ArgumentOutOfRangeException(nameof(maximumSlopeRatio));
+            if (double.IsNaN(maximumSlopeRatio) || double.IsInfinity(maximumSlopeRatio) || maximumSlopeRatio < 0.0) throw new ArgumentOutOfRangeException(nameof(maximumSlopeRatio));
             if (floorCapacity <= 0 || wallCapacity <= 0 || roofCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(floorCapacity));
             if (floorWoodCost < 0 || wallWoodCost < 0 || roofWoodCost < 0 || roofStoneCost < 0)
                 throw new ArgumentOutOfRangeException(nameof(floorWoodCost));
