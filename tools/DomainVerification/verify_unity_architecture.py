@@ -97,7 +97,7 @@ def main() -> int:
         visit(name)
 
     for name in REQUIRED_DOMAIN_ASSEMBLIES:
-        if name in graph and "STL.Adapters.Unity" in graph[name]:
+        if name in graph and any(reference.startswith("STL.Adapters.Unity.") for reference in graph[name]):
             errors.append(f"Domain assembly must not depend on Unity adapters: {name}")
 
     for name, path in paths_by_name.items():
