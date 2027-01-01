@@ -36,6 +36,7 @@ The order intentionally brings survival gameplay forward. City data quality is s
 ## Engineering rules
 
 - Domain/application code has no UnityEngine dependency. Unity adapters translate input, physics, rendering, and persistence ports.
+- Unity adapters are split into per-capability assemblies (Player, Inventory, Harvesting, Survival, Time, Building, World, Core); do not recreate a single catch-all adapter assembly.
 - Each capability owns its state and invariants. Cross-capability writes use explicit commands/use cases; facts are communicated through typed events.
 - No monolithic GameManager. A composition root wires modules but does not own game rules.
 - No GameObject, Transform, mesh index, tile coordinate, or scene path is used as persistent identity.
@@ -48,7 +49,7 @@ The order intentionally brings survival gameplay forward. City data quality is s
 
 ## Current implementation
 
-The current migration branch adds Unity project metadata and engine-independent foundations for stable IDs, double-precision world points, deterministic PCG32 random streams, survival vitals/rules, bounded inventory, persistent resource harvesting, world clock, camera-relative player movement rules, and a local city blueprint contract. Unity adapters provide coordinate conversion, third-person camera/movement, fixed 60 Hz timing, survival/world-clock integration, inventory and harvesting bridges, eating/rest controls, and shelter protection/roof visibility. The source project is not yet a playable Unity build. Automated .NET regression verification is added so core rules can be checked without requiring a paid Unity CI license.
+The current migration branch adds Unity project metadata and engine-independent foundations for stable IDs, double-precision world points, deterministic PCG32 random streams, survival vitals/rules, bounded inventory, persistent resource harvesting, world clock, camera-relative player movement rules, and a local city blueprint contract. Unity adapters are split by capability and provide coordinate conversion, third-person camera/movement, fixed 60 Hz timing, survival/world-clock integration, inventory and harvesting bridges, eating/rest controls, and shelter protection/roof visibility. The source project is not yet a playable Unity build. Automated .NET regression verification is added so core rules can be checked without requiring a paid Unity CI license.
 
 ## Known validation boundary
 
