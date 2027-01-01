@@ -30,6 +30,7 @@ namespace STL.Editor
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             GameObject systems = new GameObject("STL Runtime Systems");
+            systems.SetActive(false);
             systems.AddComponent<FixedSimulationRateAdapter>();
             WorldClockRuntimeAdapter clock = systems.AddComponent<WorldClockRuntimeAdapter>();
             InventoryRuntimeAdapter inventory = systems.AddComponent<InventoryRuntimeAdapter>();
@@ -39,6 +40,7 @@ namespace STL.Editor
 
             SetObjectReference(survival, "worldClock", clock);
             SetObjectReference(construction, "inventory", inventory);
+            systems.SetActive(true);
 
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Prototype Ground";
