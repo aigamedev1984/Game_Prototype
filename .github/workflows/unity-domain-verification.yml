@@ -1,0 +1,31 @@
+name: Unity Domain Verification
+
+on:
+  pull_request:
+    paths:
+      - "UnityProject/Assets/_Project/Runtime/**"
+      - "tools/DomainVerification/**"
+      - ".github/workflows/unity-domain-verification.yml"
+  push:
+    branches: [main]
+    paths:
+      - "UnityProject/Assets/_Project/Runtime/**"
+      - "tools/DomainVerification/**"
+      - ".github/workflows/unity-domain-verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  domain-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5.0.0
+        with:
+          dotnet-version: "8.0.x"
+      - name: Run engine-independent domain regression tests
+        run: dotnet run --project tools/DomainVerification/DomainVerification.csproj --configuration Release
