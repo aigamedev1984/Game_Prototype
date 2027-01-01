@@ -95,6 +95,8 @@ def main() -> int:
                 graph[name].append(reference)
             elif not isinstance(reference, str) or not reference:
                 errors.append(f"Invalid assembly reference in {name}: {reference!r}")
+            elif reference.startswith("STL."):
+                errors.append(f"Unresolved internal STL assembly reference in {name}: {reference}")
 
     visiting: set[str] = set()
     visited: set[str] = set()
