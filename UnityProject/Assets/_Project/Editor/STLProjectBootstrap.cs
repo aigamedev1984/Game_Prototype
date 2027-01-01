@@ -1,4 +1,4 @@
-using System.IO;
+using System.Collections.Generic;
 using STL.Adapters.Unity.Building;
 using STL.Adapters.Unity.Construction;
 using STL.Adapters.Unity.Core;
@@ -68,6 +68,7 @@ namespace STL.Editor
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
             Camera camera = cameraObject.AddComponent<Camera>();
+            cameraObject.AddComponent<AudioListener>();
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 1200f;
             ThirdPersonCameraAdapter cameraRig = cameraObject.AddComponent<ThirdPersonCameraAdapter>();
@@ -102,10 +103,29 @@ namespace STL.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[]
+            // Preserve scenes configured by the project or other tools. Replace only this
+            // generated scene entry, enabling it exactly once.
+            List<EditorBuildSettingsScene> buildScenes = new List<EditorBuildSettingsScene>();
+            bool generatedSceneIncluded = false;
+            foreach (EditorBuildSettingsScene existingScene in EditorBuildSettings.scenes)
             {
-                new EditorBuildSettingsScene(ScenePath, true)
-            };
+                if (existingScene.path == ScenePath)
+                {
+                    if (!generatedSceneIncluded)
+                    {
+                        buildScenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+                        generatedSceneIncluded = true;
+                    }
+                    continue;
+                }
+
+                buildScenes.Add(existingScene);
+            }
+
+            if (!generatedSceneIncluded)
+                buildScenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+
+            EditorBuildSettings.scenes = buildScenes.ToArray();
 
             // Apply platform settings only after the scene is safely saved: switching build targets
             // can trigger an Editor reload on machines currently targeting another platform.
