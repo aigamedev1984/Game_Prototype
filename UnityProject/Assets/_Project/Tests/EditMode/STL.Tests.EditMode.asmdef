@@ -3,7 +3,8 @@
   "rootNamespace": "STL.Tests",
   "references": [
     "STL.Core.Contracts",
-    "STL.Adapters.Unity"
+    "STL.Adapters.Unity.World",
+    "STL.Adapters.Unity.Building"
   ],
   "includePlatforms": [
     "Editor"
