@@ -1,0 +1,17 @@
+{
+  "name": "STL.Adapters.Unity.Harvesting",
+  "rootNamespace": "STL_Adapters_Unity_Harvesting",
+  "references": [
+    "STL.Gameplay.Harvesting",
+    "STL.Adapters.Unity.Inventory"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
