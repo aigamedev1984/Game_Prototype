@@ -1,0 +1,21 @@
+{
+  "name": "STL.Adapters.Unity",
+  "rootNamespace": "STL.Adapters.Unity",
+  "references": [
+    "STL.Core.Contracts",
+    "STL.Gameplay.Survival",
+    "STL.Gameplay.Inventory",
+    "STL.Gameplay.TimeWeather",
+    "STL.World.Procedural",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
