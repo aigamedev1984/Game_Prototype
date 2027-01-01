@@ -36,6 +36,8 @@ Unity presentation must never become geographic or persistent gameplay truth. Pr
 - Bound allocations, pools, caches, streaming concurrency and memory. Profile builds on target hardware; do not optimize from assumptions.
 - Use EditMode tests for pure/editor contracts, PlayMode tests for scene/physics/input integration, and manual gameplay acceptance for feel and balance.
 - Keep Unity package versions pinned. Prefer Unity built-in capabilities and free packages; every added package must have a documented reason and compatibility check.
+- Commit Unity-generated .meta files with their assets; use text serialization and visible meta files so asset GUID references remain stable across machines and branches.
+- Keep editor-only importers, validators and authoring tools in Editor-only assemblies; never ship development-only tooling in runtime assemblies.
 
 ## Phase 0 — Migration audit and baseline
 
@@ -50,7 +52,7 @@ Steps:
 ## Phase 1 — Unity production foundation (current)
 
 Steps:
-1. Pin Unity Editor and package versions; configure Windows target, Input System, quality defaults, folder conventions and asset serialization policy.
+1. Pin Unity Editor and package versions; configure Windows target, Input System, quality defaults, folder conventions, text serialization, visible meta files and committed .meta files.
 2. Validate all assembly definitions, references, acyclic dependency graph and pure-domain boundary.
 3. Establish stable IDs, ENU metre coordinates, local-origin conversion, deterministic random streams and content-version contracts.
 4. Establish simulation timing, pause/time-scale ownership, centralized player input action ownership, Dynamic Update sampling, fixed-step buffering and lifecycle/shutdown behavior.
@@ -175,3 +177,14 @@ Steps:
 ## Current branch and review policy
 
 Work is developed on unity/migration-foundation and reviewed through PR #1. Do not merge or claim playable completion until Unity Editor compilation, PlayMode acceptance and a Windows build are verified. The Three.js prototype remains available as a reference during the staged migration.
+
+
+## Subject-matter references used
+
+- [Unity 6.3 assembly definitions and test assemblies](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/script-compilation/assembly-definition-files/assembly-definitions-creating)
+- [Input System update-mode selection](https://docs.unity.com/en-us/com.unity.inputsystem/manual/timing-select-mode)
+- [Unity runtime asset-management choices](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/assets-managing-runtime/introduction)
+- [Unity Test Framework and QA practices](https://unity.com/how-to/testing-and-quality-assurance-tips-unity-projects)
+- [Unity profiling best practices](https://unity.com/how-to/best-practices-for-profiling-game-performance)
+
+These references inform the engineering approach; the project still requires version-specific Editor verification and measured profiling on the actual target hardware.
