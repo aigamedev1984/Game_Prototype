@@ -44,6 +44,7 @@ namespace STL.Gameplay.Construction
         public double WallThickness { get; }
         public double RoofThickness { get; }
         public double WorldHalfExtent { get; }
+        public double MaximumSlopeRatio { get; }
         public int FloorCapacity { get; }
         public int WallCapacity { get; }
         public int RoofCapacity { get; }
@@ -58,7 +59,8 @@ namespace STL.Gameplay.Construction
             double gridSize = 4.0, double floorThickness = 0.12, double wallHeight = 6.0,
             double wallThickness = 0.12, double roofThickness = 0.12, double worldHalfExtent = 500.0,
             int floorCapacity = 512, int wallCapacity = 2048, int roofCapacity = 512,
-            int floorWoodCost = 2, int wallWoodCost = 3, int roofWoodCost = 2, int roofStoneCost = 1)
+            int floorWoodCost = 2, int wallWoodCost = 3, int roofWoodCost = 2, int roofStoneCost = 1,
+            double maximumSlopeRatio = 0.18)
         {
             if (!woodItemId.IsValid || !stoneItemId.IsValid) throw new ArgumentException("Construction resource IDs are required.");
             ValidatePositive(gridSize, nameof(gridSize));
@@ -68,11 +70,13 @@ namespace STL.Gameplay.Construction
             ValidatePositive(roofThickness, nameof(roofThickness));
             ValidatePositive(worldHalfExtent, nameof(worldHalfExtent));
             if (worldHalfExtent <= gridSize / 2.0) throw new ArgumentOutOfRangeException(nameof(worldHalfExtent));
+            if (!Finite(maximumSlopeRatio) || maximumSlopeRatio < 0.0) throw new ArgumentOutOfRangeException(nameof(maximumSlopeRatio));
             if (floorCapacity <= 0 || wallCapacity <= 0 || roofCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(floorCapacity));
             if (floorWoodCost < 0 || wallWoodCost < 0 || roofWoodCost < 0 || roofStoneCost < 0)
                 throw new ArgumentOutOfRangeException(nameof(floorWoodCost));
             WoodItemId = woodItemId; StoneItemId = stoneItemId;
             GridSize = gridSize; FloorThickness = floorThickness; WallHeight = wallHeight;
+            MaximumSlopeRatio = maximumSlopeRatio;
             WallThickness = wallThickness; RoofThickness = roofThickness; WorldHalfExtent = worldHalfExtent;
             FloorCapacity = floorCapacity; WallCapacity = wallCapacity; RoofCapacity = roofCapacity;
             FloorWoodCost = floorWoodCost; WallWoodCost = wallWoodCost;
@@ -155,6 +159,7 @@ namespace STL.Gameplay.Construction
         public int StructureCount => _structures.Count;
         public int FloorCount => _floorOwners.Count;
         public int WallCount => _wallOwners.Count;
+        public double GridSize => _config.GridSize;
 
         public StableId CreateStructure()
         {
@@ -206,20 +211,27 @@ namespace STL.Gameplay.Construction
 
         public bool TryFindNearestStructure(WorldPoint position, double maximumDistance, out StableId structureId)
         {
+            return TryFindNearestFloor(position, maximumDistance, out structureId, out _);
+        }
+
+        public bool TryFindNearestFloor(WorldPoint position, double maximumDistance,
+            out StableId structureId, out GridCell cell)
+        {
             if (!Finite(maximumDistance) || maximumDistance < 0.0) throw new ArgumentOutOfRangeException(nameof(maximumDistance));
-            double maximumSquared = maximumDistance * maximumDistance;
-            double nearestSquared = maximumSquared;
+            double nearestSquared = maximumDistance * maximumDistance;
             structureId = default(StableId);
+            cell = default(GridCell);
             bool found = false;
             foreach (ConstructionStructureState state in _structures.Values)
             {
-                foreach (ConstructionPiece floor in state.Floors.Values)
+                foreach (KeyValuePair<GridCell, ConstructionPiece> pair in state.Floors)
                 {
-                    double distanceSquared = floor.Position.HorizontalDistanceSquared(position);
+                    double distanceSquared = pair.Value.Position.HorizontalDistanceSquared(position);
                     if (distanceSquared <= nearestSquared)
                     {
                         nearestSquared = distanceSquared;
                         structureId = state.Id;
+                        cell = pair.Key;
                         found = true;
                     }
                 }
