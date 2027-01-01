@@ -171,7 +171,7 @@ Steps:
 ## Current implementation status (2027-01-01)
 
 - **Phase 0:** substantially complete; legacy feature inventory and preservation matrix exist.
-- **Phase 1:** partial. Project metadata, package pins, text serialization/visible-meta settings, engine-independent domain modules, adapters, deterministic primitives, centralized player input ownership, an Editor-only integration-scene generator, initial PlayMode smoke tests and .NET regression verification exist. The scene generator has not yet been run in Unity; Unity Editor compilation, EditMode/PlayMode execution, scene/physics validation and Windows build have not been verified.
+- **Phase 1:** partial. Project metadata, package pins, text serialization/visible-meta settings, engine-independent domain modules, adapters, deterministic primitives, centralized player input ownership, an Editor-only integration-scene generator, initial PlayMode smoke tests and .NET regression verification exist. The scene generator has not yet been run in Unity; Unity Editor compilation, EditMode/PlayMode execution, scene/physics validation and Windows build have not been verified. New Editor/test assets have committed .meta files; initial .meta generation/commit for the pre-existing runtime asset tree remains outstanding.
 - **Phase 2:** partial domain and adapter foundations exist for movement, camera, inventory, harvesting, health/hunger, clock, resting and shelter. No runnable scene, HUD, PlayMode verification, thirst, stamina, complete interaction UX, death/restart presentation or full playable loop yet.
 - **Phase 3:** construction domain and service adapter exist. Build-mode UI/ghost, construction presentation/colliders, crafting and save persistence remain.
 - **Phases 4–9:** planned, not complete.
