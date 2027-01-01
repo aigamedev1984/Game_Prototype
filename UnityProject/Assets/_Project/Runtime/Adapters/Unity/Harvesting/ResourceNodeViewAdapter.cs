@@ -1,6 +1,5 @@
 using STL.Gameplay.Harvesting;
 using UnityEngine;
-using STL.Adapters.Unity.Inventory;
 
 namespace STL.Adapters.Unity.Harvesting
 {
@@ -9,7 +8,6 @@ namespace STL.Adapters.Unity.Harvesting
         [SerializeField] private string persistentNodeId;
         [SerializeField] private ResourceNodeDefinitionAsset definition;
         [SerializeField] private HarvestingRuntimeAdapter harvesting;
-        [SerializeField] private InventoryRuntimeAdapter inventory;
 
         private ResourceNodeState _state;
 
@@ -26,7 +24,7 @@ namespace STL.Adapters.Unity.Harvesting
             if (_state.IsDepleted) SetVisualsEnabled(false);
         }
 
-        public HarvestResult TryHarvest()
+        public HarvestResult TryHarvest(InventoryRuntimeAdapter inventory)
         {
             if (!enabled || _state == null || inventory == null)
                 return new HarvestResult(HarvestOutcome.Unavailable, 0, default(STL.Core.StableId), 0);
