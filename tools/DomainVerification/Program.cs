@@ -5,6 +5,8 @@ using STL.Gameplay.Construction;
 using STL.Gameplay.Player;
 using STL.Gameplay.Survival;
 using STL.Gameplay.TimeWeather;
+using STL.Gameplay.Interaction;
+using STL.Persistence;
 using STL.World.Procedural;
 
 static void Check(bool condition, string message)
@@ -164,4 +166,66 @@ int variantA = ProceduralVariation.SelectVariant(123UL, buildingId, "appearance-
 int variantB = ProceduralVariation.SelectVariant(123UL, buildingId, "appearance-1", 7);
 Check(variantA == variantB && variantA >= 0 && variantA < 7, "Appearance variation must be deterministic and bounded.");
 
-Console.WriteLine("PASS: deterministic RNG, player movement, inventory, harvesting, world clock, survival rules, immutable local city blueprint, and stable procedural variation.");
+var targetId = StableId.Create("stl:interaction:target-1");
+var actionId = StableId.Create("stl:interaction:harvest");
+var actorId = StableId.Create("game:player:local");
+var targetResolver = new TestInteractionTargetResolver(
+    new InteractionTargetSnapshot(targetId, new WorldPoint(3, 4, 0), true));
+var interactions = new InteractionService(targetResolver);
+interactions.RegisterHandler(new TestInteractionHandler(actionId));
+var interactionRequest = new InteractionRequest(actorId, targetId, actionId,
+    new WorldPoint(0, 0, 0), 5.0, hasLineOfSight: true);
+Check(interactions.Execute(interactionRequest).Outcome == InteractionOutcome.Succeeded,
+    "Valid visible in-range interaction should dispatch successfully.");
+Check(interactions.Execute(new InteractionRequest(actorId, targetId, actionId,
+    new WorldPoint(0, 0, 0), 4.9, hasLineOfSight: true)).Outcome == InteractionOutcome.OutOfRange,
+    "Interaction service must enforce range.");
+Check(interactions.Execute(new InteractionRequest(actorId, targetId, actionId,
+    new WorldPoint(0, 0, 0), 5.0, hasLineOfSight: false)).Outcome == InteractionOutcome.Occluded,
+    "Interaction service must enforce line of sight.");
+Check(interactions.Execute(new InteractionRequest(actorId, targetId, StableId.Create("stl:interaction:unknown"),
+    new WorldPoint(0, 0, 0), 5.0, hasLineOfSight: true)).Outcome == InteractionOutcome.UnsupportedAction,
+    "Unknown interaction actions must fail explicitly.");
+
+var moduleId = StableId.Create("stl:save-module:inventory");
+var payload = new byte[] { 1, 2, 3 };
+var moduleSnapshot = new SaveModuleSnapshot(moduleId, 1, payload);
+payload[0] = 9;
+Check(moduleSnapshot.CopyPayload()[0] == 1, "Save module snapshot must defensively copy input payloads.");
+var payloadCopy = moduleSnapshot.CopyPayload();
+payloadCopy[0] = 8;
+Check(moduleSnapshot.CopyPayload()[0] == 1, "Save module snapshot must not expose mutable internal payloads.");
+var saveSnapshot = new SaveGameSnapshot(StableId.Create("game:save:slot-1"), 123UL,
+    "sha256:offline-city-fixture", DateTimeOffset.UtcNow, new[] { moduleSnapshot });
+Check(saveSnapshot.Modules.Count == 1 && saveSnapshot.CreatedUtc.Offset == TimeSpan.Zero,
+    "Save envelope must preserve module snapshots and normalize UTC timestamps.");
+bool duplicateSaveModuleRejected = false;
+try
+{
+    _ = new SaveGameSnapshot(StableId.Create("game:save:duplicate"), 123UL,
+        "sha256:offline-city-fixture", DateTimeOffset.UtcNow, new[] { moduleSnapshot, moduleSnapshot });
+}
+catch (ArgumentException) { duplicateSaveModuleRejected = true; }
+Check(duplicateSaveModuleRejected, "Save envelope must reject duplicate module identities.");
+
+Console.WriteLine("PASS: deterministic RNG, player movement, inventory, harvesting, interaction validation, versioned save contracts, world clock, survival rules, immutable local city blueprint, and stable procedural variation.");
+
+sealed class TestInteractionTargetResolver : IInteractionTargetResolver
+{
+    private readonly InteractionTargetSnapshot _target;
+    public TestInteractionTargetResolver(InteractionTargetSnapshot target) { _target = target; }
+    public bool TryResolve(StableId targetId, out InteractionTargetSnapshot target)
+    {
+        target = _target;
+        return _target.Id == targetId;
+    }
+}
+
+sealed class TestInteractionHandler : IInteractionHandler
+{
+    public StableId ActionId { get; }
+    public TestInteractionHandler(StableId actionId) { ActionId = actionId; }
+    public InteractionResult Execute(in InteractionContext context) =>
+        new InteractionResult(InteractionOutcome.Succeeded, "Accepted.");
+}
+
