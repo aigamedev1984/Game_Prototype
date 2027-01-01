@@ -1,0 +1,22 @@
+{
+  "name": "STL.Tests.EditMode",
+  "rootNamespace": "STL.Tests",
+  "references": [
+    "STL.Core.Contracts",
+    "STL.Adapters.Unity"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "noEngineReferences": false
+}
