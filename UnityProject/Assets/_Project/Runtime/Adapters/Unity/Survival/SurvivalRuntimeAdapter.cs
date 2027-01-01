@@ -24,6 +24,7 @@ namespace STL.Adapters.Unity.Survival
         public SurvivalVitals Vitals => _vitals;
         public bool IsSheltered => _isSheltered;
         public bool IsResting => _isResting;
+        public bool IsAlive => _vitals != null && _vitals.IsAlive;
         public event Action<SurvivalStepResult> Stepped;
         public event Action Died;
 
