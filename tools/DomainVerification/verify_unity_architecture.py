@@ -24,6 +24,7 @@ REQUIRED_DOMAIN_ASSEMBLIES = {
     "STL.Gameplay.Survival",
     "STL.Gameplay.Inventory",
     "STL.Gameplay.Harvesting",
+    "STL.Gameplay.Construction",
     "STL.Gameplay.TimeWeather",
     "STL.Gameplay.Player",
     "STL.World.Procedural",
