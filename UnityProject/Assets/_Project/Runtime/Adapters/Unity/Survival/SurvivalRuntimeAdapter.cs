@@ -56,7 +56,11 @@ namespace STL.Adapters.Unity.Survival
             SurvivalStepResult result = _rules.Step(
                 _vitals, UnityEngine.Time.fixedDeltaTime, exposedToNight, _isResting);
             Stepped?.Invoke(result);
-            if (result.Died) Died?.Invoke();
+            if (result.Died)
+            {
+                StopResting();
+                Died?.Invoke();
+            }
         }
 
         public bool TryBeginResting()
