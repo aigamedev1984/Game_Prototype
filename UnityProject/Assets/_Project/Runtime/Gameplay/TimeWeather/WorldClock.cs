@@ -7,17 +7,16 @@ namespace STL.Gameplay.TimeWeather
     public readonly struct WorldClockSnapshot
     {
         public double Progress { get; }
-        public int DayNumber { get; }
+        public long DayNumber { get; }
         public double SecondsIntoDay { get; }
         public TimeOfDayPhase Phase { get; }
 
-        public WorldClockSnapshot(double progress, int dayNumber, double secondsIntoDay, TimeOfDayPhase phase)
+        public WorldClockSnapshot(double progress, long dayNumber, double secondsIntoDay, TimeOfDayPhase phase)
         {
             Progress = progress; DayNumber = dayNumber; SecondsIntoDay = secondsIntoDay; Phase = phase;
         }
     }
 
-    /// <summary>Authoritative simulation clock. Rendering consumes snapshots; it never advances time.</summary>
     public sealed class WorldClock
     {
         private readonly double _dayLengthSeconds;
@@ -43,7 +42,7 @@ namespace STL.Gameplay.TimeWeather
             TimeOfDayPhase phase = progress < 0.2 ? TimeOfDayPhase.Dawn
                 : progress < 0.55 ? TimeOfDayPhase.Day
                 : progress < 0.7 ? TimeOfDayPhase.Dusk : TimeOfDayPhase.Night;
-            int dayNumber = checked((int)Math.Floor(_elapsedGameSeconds / _dayLengthSeconds) + 1);
+            long dayNumber = checked((long)Math.Floor(_elapsedGameSeconds / _dayLengthSeconds) + 1L);
             return new WorldClockSnapshot(progress, dayNumber, seconds, phase);
         }
     }
