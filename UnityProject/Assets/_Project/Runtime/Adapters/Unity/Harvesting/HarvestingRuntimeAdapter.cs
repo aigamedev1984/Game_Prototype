@@ -31,7 +31,5 @@ namespace STL.Adapters.Unity.Harvesting
             return _service.ApplyHit(nodeId, inventory.State);
         }
 
-        public bool TryGetNode(string nodeId, out ResourceNodeState state) =>
-            _service.TryGetNode(StableId.Create(nodeId), out state);
     }
 }
