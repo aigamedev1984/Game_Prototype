@@ -1,6 +1,6 @@
-using UnityEngine;
-using STL.Gameplay.Player;
 using STL.Adapters.Unity.Survival;
+using STL.Gameplay.Player;
+using UnityEngine;
 
 namespace STL.Adapters.Unity.Player
 {
@@ -22,13 +22,6 @@ namespace STL.Adapters.Unity.Player
             _controller = GetComponent<CharacterController>();
         }
 
-        private void OnEnable() => _moveAction.Enable();
-        private void OnDisable()
-        {
-            _moveInput = Vector2.zero;
-            _moveAction.Disable();
-        }
-
         private void FixedUpdate()
         {
             Vector2 input = playerInput != null ? playerInput.Move : Vector2.zero;
@@ -48,12 +41,6 @@ namespace STL.Adapters.Unity.Player
                 transform.rotation = Quaternion.Slerp(transform.rotation, desired,
                     1f - Mathf.Exp(-turnSharpness * Time.fixedDeltaTime));
             }
-        }
-
-        private void OnDestroy()
-        {
-            _moveAction?.Dispose();
-            _moveAction = null;
         }
     }
 }
