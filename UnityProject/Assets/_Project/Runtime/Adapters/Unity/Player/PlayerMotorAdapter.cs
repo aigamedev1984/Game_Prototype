@@ -39,7 +39,7 @@ namespace STL.Adapters.Unity.Player
             Vector3 horizontal = new Vector3((float)direction.East, 0f, (float)direction.North) * walkSpeed;
 
             if (_controller.isGrounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
-            else _verticalVelocity += gravity * Time.deltaTime;
+            else _verticalVelocity += gravity * Time.fixedDeltaTime;
 
             _controller.Move((horizontal + Vector3.up * _verticalVelocity) * Time.fixedDeltaTime);
 
@@ -47,7 +47,7 @@ namespace STL.Adapters.Unity.Player
             {
                 Quaternion desired = Quaternion.LookRotation(horizontal.normalized, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, desired,
-                    1f - Mathf.Exp(-turnSharpness * Time.deltaTime));
+                    1f - Mathf.Exp(-turnSharpness * Time.fixedDeltaTime));
             }
         }
 
