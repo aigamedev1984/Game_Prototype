@@ -8,7 +8,11 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-RUNTIME_ROOT = REPO_ROOT / "UnityProject" / "Assets" / "_Project" / "Runtime"
+UNITY_PROJECT_ROOT = REPO_ROOT / "UnityProject"
+PROJECT_ASSETS_ROOT = UNITY_PROJECT_ROOT / "Assets" / "_Project"
+RUNTIME_ROOT = PROJECT_ASSETS_ROOT / "Runtime"
+EDITOR_ROOT = PROJECT_ASSETS_ROOT / "Editor"
+TEST_ROOT = PROJECT_ASSETS_ROOT / "Tests"
 REQUIRED_ADAPTER_ASSEMBLIES = {
     "STL.Adapters.Unity.Core",
     "STL.Adapters.Unity.World",
@@ -148,6 +152,51 @@ def main() -> int:
                 errors.append(
                     f"Runtime network API {pattern.pattern!r} found in {source.relative_to(REPO_ROOT)}"
                 )
+
+    # Editor tooling and test assemblies must remain isolated from player runtime code.
+    editor_asmdef = EDITOR_ROOT / "STL.Editor.asmdef"
+    if not editor_asmdef.is_file():
+        errors.append("Editor-only scene bootstrap assembly is missing.")
+    else:
+        try:
+            editor_data = json.loads(editor_asmdef.read_text(encoding="utf-8"))
+            if editor_data.get("includePlatforms") != ["Editor"]:
+                errors.append("STL.Editor must be restricted to the Editor platform.")
+            for reference in editor_data.get("references", []):
+                if isinstance(reference, str) and reference.startswith("STL.") and reference not in assemblies:
+                    errors.append(f"Editor assembly has unresolved internal reference: {reference}")
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"Invalid Editor assembly definition: {exc}")
+
+    playmode_asmdef = TEST_ROOT / "PlayMode" / "STL.Tests.PlayMode.asmdef"
+    if not playmode_asmdef.is_file():
+        errors.append("PlayMode test assembly definition is missing.")
+    else:
+        try:
+            playmode_data = json.loads(playmode_asmdef.read_text(encoding="utf-8"))
+            for reference in playmode_data.get("references", []):
+                if isinstance(reference, str) and reference.startswith("STL.") and reference not in assemblies:
+                    errors.append(f"PlayMode test assembly has unresolved internal reference: {reference}")
+            if "TestAssemblies" not in playmode_data.get("optionalUnityReferences", []):
+                errors.append("PlayMode test assembly must reference Unity TestAssemblies.")
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"Invalid PlayMode test assembly definition: {exc}")
+
+    editor_settings = UNITY_PROJECT_ROOT / "ProjectSettings" / "EditorSettings.asset"
+    version_control_settings = UNITY_PROJECT_ROOT / "ProjectSettings" / "VersionControlSettings.asset"
+    if not editor_settings.is_file() or "m_SerializationMode: 2" not in editor_settings.read_text(encoding="utf-8"):
+        errors.append("Unity asset serialization must be configured as Force Text.")
+    if not version_control_settings.is_file() or "m_Mode: Visible Meta Files" not in version_control_settings.read_text(encoding="utf-8"):
+        errors.append("Unity version control mode must be Visible Meta Files.")
+
+    for source in sorted(list(EDITOR_ROOT.rglob("*.cs")) + list(EDITOR_ROOT.rglob("*.asmdef"))):
+        meta = Path(str(source) + ".meta")
+        if not meta.is_file():
+            errors.append(f"Editor asset is missing its committed .meta file: {source.relative_to(REPO_ROOT)}")
+    for source in sorted(list((TEST_ROOT / "PlayMode").rglob("*.cs")) + list((TEST_ROOT / "PlayMode").rglob("*.asmdef"))):
+        meta = Path(str(source) + ".meta")
+        if not meta.is_file():
+            errors.append(f"PlayMode test asset is missing its committed .meta file: {source.relative_to(REPO_ROOT)}")
 
     if errors:
         for error in errors:
