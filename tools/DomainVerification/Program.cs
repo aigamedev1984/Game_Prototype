@@ -74,6 +74,18 @@ Check(construction.TryPlaceFloor(structureA, new WorldPoint(0, 0, 0), 0, true, f
     "Construction must reject overlapping floors.");
 foreach (WallSide side in new[] { WallSide.North, WallSide.South, WallSide.East, WallSide.West })
     Check(construction.TryPlaceWall(structureA, new GridCell(0, 0), side, false).Succeeded, "Starter wall placement failed.");
+var firstWallPieces = construction.GetStructurePieces(structureA);
+bool sawNorthWall = false, sawSouthWall = false, sawEastWall = false, sawWestWall = false;
+for (int i = 0; i < firstWallPieces.Count; i++)
+{
+    ConstructionPiece piece = firstWallPieces[i];
+    if (piece.Type != ConstructionPieceType.Wall || !piece.Side.HasValue) continue;
+    if (piece.Side.Value == WallSide.North) { sawNorthWall = true; Check(Math.Abs(piece.Position.North - 2.0) < 0.000001, "North wall must face positive north."); }
+    if (piece.Side.Value == WallSide.South) { sawSouthWall = true; Check(Math.Abs(piece.Position.North + 2.0) < 0.000001, "South wall must face negative north."); }
+    if (piece.Side.Value == WallSide.East) { sawEastWall = true; Check(Math.Abs(piece.Position.East - 2.0) < 0.000001, "East wall must face positive east."); }
+    if (piece.Side.Value == WallSide.West) { sawWestWall = true; Check(Math.Abs(piece.Position.East + 2.0) < 0.000001, "West wall must face negative east."); }
+}
+Check(sawNorthWall && sawSouthWall && sawEastWall && sawWestWall, "All four starter wall directions must exist.");
 Check(construction.TryPlaceRoof(structureA).Succeeded, "Complete structure should accept a roof.");
 Check(construction.IsInShelter(new WorldPoint(0, 0, 0)), "Roofed, enclosed floor should provide shelter.");
 var secondFloor = construction.TryPlaceFloor(structureA, new WorldPoint(4, 0, 0), 0, true, false);
