@@ -27,10 +27,6 @@ namespace STL.Adapters.Unity.Player
             pitchRadians = Mathf.Clamp(pitchRadians, minimumPitchRadians, maximumPitchRadians);
         }
 
-        private void OnEnable()
-        {
-        }
-
         private void Update()
         {
             if (playerInput == null) return;
