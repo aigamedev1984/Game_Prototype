@@ -19,4 +19,4 @@ This is not yet a playable Unity build. The integration-scene generator has not 
 
 The pure C# regression harness runs without Unity. It does not prove that Unity scripts compile or that scenes/physics/input work. Unity Editor compilation, EditMode and PlayMode tests, and a Windows development build are mandatory gates before calling the project playable.
 
-See the migration execution plan and feature port matrix in Docs for stage-by-stage scope and acceptance criteria.
+See the migration execution plan and feature port matrix in Docs for stage-by-stage scope and acceptance criteria. The first actual Unity Editor verification steps are in [the Unity Editor validation checklist](Docs/UNITY_EDITOR_VALIDATION_CHECKLIST.md).
