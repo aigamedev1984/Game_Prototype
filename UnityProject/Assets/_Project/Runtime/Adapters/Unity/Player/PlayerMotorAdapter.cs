@@ -31,7 +31,7 @@ namespace STL.Adapters.Unity.Player
         private void OnEnable() => _moveAction.Enable();
         private void OnDisable() => _moveAction.Disable();
 
-        private void Update()
+        private void FixedUpdate()
         {
             Vector2 input = _moveAction.ReadValue<Vector2>();
             double yaw = cameraRig != null ? cameraRig.YawRadians : 0.0;
@@ -41,7 +41,7 @@ namespace STL.Adapters.Unity.Player
             if (_controller.isGrounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
             else _verticalVelocity += gravity * Time.deltaTime;
 
-            _controller.Move((horizontal + Vector3.up * _verticalVelocity) * Time.deltaTime);
+            _controller.Move((horizontal + Vector3.up * _verticalVelocity) * Time.fixedDeltaTime);
 
             if (direction.IsMoving)
             {
