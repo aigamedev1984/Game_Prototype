@@ -74,6 +74,7 @@ namespace STL.Editor
             cameraRig.SetTarget(player.transform);
 
             SetObjectReference(cameraRig, "playerInput", input);
+            SetObjectReference(shelterMembership, "survival", survival);
             SetObjectReference(motor, "cameraRig", cameraRig);
             SetObjectReference(motor, "playerInput", input);
             SetObjectReference(motor, "survival", survival);
