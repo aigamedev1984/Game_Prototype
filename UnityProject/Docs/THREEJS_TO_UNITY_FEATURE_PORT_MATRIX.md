@@ -13,6 +13,15 @@ This matrix records what must be preserved from the browser prototype and what i
 | Day/night cycle | Single authoritative 240-second world clock with typed phase-change event | Domain and Unity adapter added; lighting/weather presentation pending |
 | Health and hunger | Isolated survival vitals/rules; 0.08 hunger drain, 0.25 starvation damage, 0.6944444 night-exposure damage | Domain and Unity adapter added |
 | Berry eating | Interaction command consumes one configured food item and restores 18 hunger | Unity adapter added; content/UI validation pending |
+| Thirst and drinking | Independent thirst vital, water sources, drink items and dehydration rules | Not yet ported |
+| Stamina | Independent stamina pool, movement/action costs and recovery | Not yet ported |
+| Crafting and equipment | Recipe definitions, stations, equipment, durability and repair | Not yet ported |
+| Weather and exposure | Data-driven weather states, temperature/wetness exposure and shelter protection | Not yet ported |
+| UI and feedback | HUD, inventory, interaction prompts, build-mode pointer, menus and accessibility settings | Not yet ported |
+| City content and streaming | Local Saint Louis terrain, roads, blocks, buildings, landmarks, vegetation, LOD and bounded chunk streaming | Blueprint contract only; importer/generator pending |
+| Buildings and interiors | Enterable archetypes, entrances, room templates, containers and persistent interior state | Not yet ported |
+| NPCs, quests and factions | Stable NPC identities, schedules, dialogue, quest state, reputation and economy | Not yet ported |
+| Wildlife, threats and combat | Spawn policy, perception, AI, damage pipeline, drops and encounter lifecycle | Not yet ported |
 | Resting | Toggle on Z, shelter required, 8x world-time multiplier, 0.35 health/sec, movement/eating disabled | Unity adapter added; play-mode validation pending |
 | Shelter protection | Stable shelter membership, overlap-safe exposure state, hide roof renderers while occupied | Unity adapters added; prefab/physics validation pending |
 | Construction and starter shelter | Independent multi-structure domain service: 4m square floors, 6m walls, resource costs, dynamic roof fit, free starter shelter, stable structure/piece IDs | Domain rules and Unity service adapter implemented/tested; build-mode pointer UI, ghost visuals, and prefab/physics validation pending |
