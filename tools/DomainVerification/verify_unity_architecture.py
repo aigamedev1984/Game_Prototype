@@ -131,6 +131,16 @@ def main() -> int:
                     f"{source.relative_to(REPO_ROOT)}"
                 )
 
+    player_adapter_root = RUNTIME_ROOT / "Adapters" / "Unity" / "Player"
+    for source in sorted(player_adapter_root.glob("*.cs")):
+        if source.name == "PlayerInputAdapter.cs":
+            continue
+        source_text = source.read_text(encoding="utf-8")
+        if re.search(r"new\\s+InputAction\\s*\\(", source_text):
+            errors.append(
+                f"Player input actions must be owned by PlayerInputAdapter: {source.relative_to(REPO_ROOT)}"
+            )
+
     for source in sorted(RUNTIME_ROOT.rglob("*.cs")):
         text = source.read_text(encoding="utf-8")
         for pattern in FORBIDDEN_NETWORK_PATTERNS:
