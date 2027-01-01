@@ -2,7 +2,6 @@ using System;
 
 namespace STL.Core
 {
-    /// <summary>Small PCG32 stream with explicit seed/sequence; stable and independent of System.Random.</summary>
     public sealed class DeterministicRandom
     {
         private ulong _state;
@@ -32,11 +31,11 @@ namespace STL.Core
         {
             if (maximumExclusive <= minimumInclusive)
                 throw new ArgumentOutOfRangeException(nameof(maximumExclusive));
-            uint range = (uint)(maximumExclusive - minimumInclusive);
+            uint range = (uint)((long)maximumExclusive - minimumInclusive);
             uint threshold = unchecked((uint)(0U - range)) % range;
             uint value;
             do { value = NextUInt(); } while (value < threshold);
-            return minimumInclusive + (int)(value % range);
+            return (int)((long)minimumInclusive + (value % range));
         }
 
         public static ulong DeriveSeed(ulong worldSeed, string streamName, long scopeA = 0, long scopeB = 0)
