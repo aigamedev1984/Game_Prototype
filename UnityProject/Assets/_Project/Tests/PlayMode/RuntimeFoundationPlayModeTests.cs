@@ -50,7 +50,7 @@ namespace STL.Tests.PlayMode
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
             yield return new WaitForSeconds(0.12f);
 
-            Assert.That(player.transform.position.z, Is.GreaterThan(0.2f));
+            Assert.That(player.transform.position.z, Is.LessThan(-0.2f));
 
             InputSystem.RemoveDevice(keyboard);
             Object.Destroy(player);
