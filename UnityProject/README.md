@@ -1,15 +1,22 @@
-# Saint Louis Survival — Unity project
-
-This is the production Unity migration of the Three.js survival prototype.
+# Saint Louis Survival — Unity production project
 
 - Editor: Unity 6.3 LTS 6000.3.24f1
 - Target: Windows PC, single-player first
-- Runtime network policy: no external map, tile, geocoding, or gameplay-data requests
-- Map: loaded from local, versioned game content and procedurally presented by Unity; procedural variation never changes stable geography
-- Code boundaries: pure C# domain assemblies are independent of UnityEngine; Unity components are adapters/presentation only
+- Initial performance target: 60 FPS on a GTX 1660-class PC
+- Runtime network policy: no external map, tile, geocoding, place or gameplay-data requests
+- World: local, versioned Saint Louis content presented and streamed procedurally by Unity
+- Architecture: independent pure-C# gameplay/domain assemblies with thin Unity adapters
 
-Open this folder in Unity Hub. The existing Three.js implementation remains in the repository as a migration reference until feature parity is verified.
+Open this folder in Unity Hub using the pinned Editor version. The Three.js prototype remains a behavioral reference during the staged migration.
 
-The first migration slice ports stable identity/coordinates, deterministic random streams, survival vitals/rules, inventory, and the authoritative world clock. Player control, local city generation, harvesting, building, enemies, save persistence, and UI are migrated in separate capabilities rather than combined in a central GameManager.
+## Current state
 
-No Unity Editor build is claimed until the project is opened and validated with the pinned Editor version.
+The repository contains the first migration foundation: stable identities, double-precision ENU world coordinates, deterministic random streams, survival/inventory/harvesting/construction/time domain rules, and separate Unity adapters.
+
+This is not yet a playable Unity build. There is not yet a committed playable scene, HUD, complete survival loop, city importer/generator, save/load implementation, or Unity Editor/PlayMode/Windows Player verification.
+
+## Build and verification policy
+
+The pure C# regression harness runs without Unity. It does not prove that Unity scripts compile or that scenes/physics/input work. Unity Editor compilation, EditMode and PlayMode tests, and a Windows development build are mandatory gates before calling the project playable.
+
+See the migration execution plan and feature port matrix in Docs for stage-by-stage scope and acceptance criteria.
