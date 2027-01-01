@@ -1,0 +1,20 @@
+{
+  "name": "STL.Adapters.Unity.Construction",
+  "rootNamespace": "STL.Adapters.Unity.Construction",
+  "references": [
+    "STL.Gameplay.Construction",
+    "STL.Adapters.Unity.Inventory",
+    "STL.Adapters.Unity.Building",
+    "STL.Adapters.Unity.World",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
