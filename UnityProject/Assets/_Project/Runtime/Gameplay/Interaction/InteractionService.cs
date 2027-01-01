@@ -88,15 +88,13 @@ namespace STL.Gameplay.Interaction
                 return new InteractionResult(InteractionOutcome.TargetMissing, "Interaction target is unavailable.");
             if (!target.IsAvailable)
                 return new InteractionResult(InteractionOutcome.TargetUnavailable, "Interaction target cannot be used.");
-            double distanceSquared = request.ActorPosition.HorizontalDistanceSquared(target.Position);
-            if (distanceSquared > request.MaximumRangeMetres * request.MaximumRangeMetres)
+            double distance = Math.Sqrt(request.ActorPosition.HorizontalDistanceSquared(target.Position));
+            if (double.IsNaN(distance) || double.IsInfinity(distance) || distance > request.MaximumRangeMetres)
                 return new InteractionResult(InteractionOutcome.OutOfRange, "Target is outside interaction range.");
             if (!_handlers.TryGetValue(request.ActionId, out IInteractionHandler? handler) || handler == null)
                 return new InteractionResult(InteractionOutcome.UnsupportedAction, "No handler is registered for this action.");
-            InteractionResult result = handler.Execute(new InteractionContext(
-                request.ActorId, target, request.ActionId, Math.Sqrt(distanceSquared)));
-            return result.Outcome == InteractionOutcome.Succeeded
-                ? result : new InteractionResult(InteractionOutcome.HandlerRejected, result.Message);
+            return handler.Execute(new InteractionContext(
+                request.ActorId, target, request.ActionId, distance));
         }
     }
 }
