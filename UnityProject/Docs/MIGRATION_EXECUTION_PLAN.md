@@ -59,6 +59,8 @@ Steps:
 5. Add module contracts for player, inventory, harvesting, survival, time/weather, construction, world, interaction and persistence.
 6. Establish test layers: .NET domain regression, Unity EditMode, Unity PlayMode, and later built-player smoke/performance tests.
 7. Add a minimal bootstrap/composition root and a deterministic test scene after the Editor compilation gate is available.
+8. Keep scene creation and wiring in an Editor-only setup tool; keep editor tooling out of runtime assemblies.
+9. Add PlayMode smoke tests for fixed-step world-clock advancement and survival-adapter initialization against the authoritative clock.
 
 **Exit gate:** Unity Editor imports and compiles without errors; a minimal Windows development build launches; all runtime assemblies resolve; EditMode tests pass; one PlayMode test proves player movement and simulation clock; no runtime networking APIs; baseline build and memory profile recorded.
 
@@ -169,7 +171,7 @@ Steps:
 ## Current implementation status (2027-01-01)
 
 - **Phase 0:** substantially complete; legacy feature inventory and preservation matrix exist.
-- **Phase 1:** partial. Project metadata, package pins, engine-independent domain modules, adapters, deterministic primitives, centralized player input ownership and .NET regression verification exist. Unity Editor compilation, project settings validation, composition root, scene, EditMode execution and Windows build have not been verified.
+- **Phase 1:** partial. Project metadata, package pins, text serialization/visible-meta settings, engine-independent domain modules, adapters, deterministic primitives, centralized player input ownership, an Editor-only integration-scene generator, initial PlayMode smoke tests and .NET regression verification exist. The scene generator has not yet been run in Unity; Unity Editor compilation, EditMode/PlayMode execution, scene/physics validation and Windows build have not been verified.
 - **Phase 2:** partial domain and adapter foundations exist for movement, camera, inventory, harvesting, health/hunger, clock, resting and shelter. No runnable scene, HUD, PlayMode verification, thirst, stamina, complete interaction UX, death/restart presentation or full playable loop yet.
 - **Phase 3:** construction domain and service adapter exist. Build-mode UI/ghost, construction presentation/colliders, crafting and save persistence remain.
 - **Phases 4–9:** planned, not complete.
