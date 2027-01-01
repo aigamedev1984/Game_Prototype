@@ -200,7 +200,7 @@ def main() -> int:
             if not meta.is_file():
                 errors.append(f"Unity asset/folder is missing its committed .meta file: {asset.relative_to(REPO_ROOT)}")
                 continue
-            match = re.search(r"^guid:\\s*([0-9a-fA-F]{32})\\s*$", meta.read_text(encoding="utf-8"), re.MULTILINE)
+            match = re.search(r"^guid:\s*([0-9a-fA-F]{32})\s*$", meta.read_text(encoding="utf-8"), re.MULTILINE)
             if not match:
                 errors.append(f"Unity metadata has no valid 32-character GUID: {meta.relative_to(REPO_ROOT)}")
                 continue
