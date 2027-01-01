@@ -9,6 +9,16 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RUNTIME_ROOT = REPO_ROOT / "UnityProject" / "Assets" / "_Project" / "Runtime"
+REQUIRED_ADAPTER_ASSEMBLIES = {
+    "STL.Adapters.Unity.Core",
+    "STL.Adapters.Unity.World",
+    "STL.Adapters.Unity.Player",
+    "STL.Adapters.Unity.Inventory",
+    "STL.Adapters.Unity.Harvesting",
+    "STL.Adapters.Unity.Time",
+    "STL.Adapters.Unity.Survival",
+    "STL.Adapters.Unity.Building",
+}
 REQUIRED_DOMAIN_ASSEMBLIES = {
     "STL.Core.Contracts",
     "STL.Gameplay.Survival",
@@ -65,6 +75,12 @@ def main() -> int:
             errors.append(f"Required domain assembly is missing: {name}")
         elif assemblies[name].get("noEngineReferences") is not True:
             errors.append(f"Domain assembly must set noEngineReferences=true: {name}")
+
+    for name in sorted(REQUIRED_ADAPTER_ASSEMBLIES):
+        if name not in assemblies:
+            errors.append(f"Required capability adapter assembly is missing: {name}")
+        elif assemblies[name].get("noEngineReferences") is not False:
+            errors.append(f"Unity adapter assembly must allow engine references: {name}")
 
     graph: dict[str, list[str]] = {name: [] for name in assemblies}
     for name, data in assemblies.items():
