@@ -15,7 +15,7 @@ This matrix records what must be preserved from the browser prototype and what i
 | Berry eating | Interaction command consumes one configured food item and restores 18 hunger | Unity adapter added; content/UI validation pending |
 | Resting | Toggle on Z, shelter required, 8x world-time multiplier, 0.35 health/sec, movement/eating disabled | Unity adapter added; play-mode validation pending |
 | Shelter protection | Stable shelter membership, overlap-safe exposure state, hide roof renderers while occupied | Unity adapters added; prefab/physics validation pending |
-| Starter shelter and build mode | Modular construction capability: floor/wall/roof definitions, grid placement, resource costs, ghost validity, mouse-driven placement UI | Not yet ported |
+| Construction and starter shelter | Independent multi-structure domain service: 4m square floors, 6m walls, resource costs, dynamic roof fit, free starter shelter, stable structure/piece IDs | Domain rules and Unity service adapter implemented/tested; build-mode pointer UI, ghost visuals, and prefab/physics validation pending |
 | Death screen/restart | Death state event, presentation flow, controlled restart/save policy | Not yet ported |
 | Enemy definitions and AI | Separate content definitions, spawn policy, perception, behavior, damage, drops, and lifecycle modules | Not yet ported |
 | Save/load | Versioned module-owned snapshots keyed by stable IDs; never GameObject or mesh IDs | Architecture defined; implementation pending |
