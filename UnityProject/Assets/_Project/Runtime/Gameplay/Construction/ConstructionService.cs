@@ -238,6 +238,8 @@ namespace STL.Gameplay.Construction
             if (!WithinWorld(east, north) || !Finite(groundHeight) || !slopeValid || blocked)
                 return Fail(ConstructionOutcome.InvalidLocation, structureId, "Floor placement is invalid here.");
             if (_floorOwners.ContainsKey(cell)) return Fail(ConstructionOutcome.Occupied, structureId, "A floor already occupies this cell.");
+            if (HasAdjacentForeignFloor(cell, structureId))
+                return Fail(ConstructionOutcome.InvalidLocation, structureId, "Attach new floors to the existing nearby structure.");
             if (_floorOwners.Count >= _config.FloorCapacity)
                 return Fail(ConstructionOutcome.CapacityReached, structureId, "Floor piece limit reached.");
             if (!_inventory.TryRemove(_config.WoodItemId, _config.FloorWoodCost))
@@ -309,6 +311,14 @@ namespace STL.Gameplay.Construction
                 return Fail(ConstructionOutcome.InvalidLocation, default(StableId), "Starter shelter location is invalid.");
             if (_floorOwners.ContainsKey(cell))
                 return Fail(ConstructionOutcome.Occupied, default(StableId), "Starter shelter location is occupied.");
+            if (HasAnyAdjacentFloor(cell))
+                return Fail(ConstructionOutcome.InvalidLocation, default(StableId), "Starter shelter must be placed separately from existing structures.");
+            foreach (WallSide side in new[] { WallSide.North, WallSide.South, WallSide.East, WallSide.West })
+            {
+                WallEdge edge = new WallEdge(cell, side);
+                if (_wallOwners.ContainsKey(edge) || _wallOwners.ContainsKey(Opposite(edge)))
+                    return Fail(ConstructionOutcome.Occupied, default(StableId), "Starter shelter wall edge is already occupied.");
+            }
             int roofs = 0;
             foreach (ConstructionStructureState item in _structures.Values) if (item.Roof != null) roofs++;
             if (_floorOwners.Count + 1 > _config.FloorCapacity || _wallOwners.Count + 4 > _config.WallCapacity
@@ -390,6 +400,30 @@ namespace STL.Gameplay.Construction
         private void RefitRoof(ConstructionStructureState state)
         {
             if (state.Roof != null) state.Roof = CreateRoof(state, state.Roof.Id);
+        }
+
+        private bool HasAdjacentForeignFloor(GridCell cell, StableId structureId)
+        {
+            GridCell[] neighbours =
+            {
+                new GridCell(cell.X - 1, cell.Z), new GridCell(cell.X + 1, cell.Z),
+                new GridCell(cell.X, cell.Z - 1), new GridCell(cell.X, cell.Z + 1)
+            };
+            foreach (GridCell neighbour in neighbours)
+                if (_floorOwners.TryGetValue(neighbour, out StableId owner) && owner != structureId) return true;
+            return false;
+        }
+
+        private bool HasAnyAdjacentFloor(GridCell cell)
+        {
+            GridCell[] neighbours =
+            {
+                new GridCell(cell.X - 1, cell.Z), new GridCell(cell.X + 1, cell.Z),
+                new GridCell(cell.X, cell.Z - 1), new GridCell(cell.X, cell.Z + 1)
+            };
+            foreach (GridCell neighbour in neighbours)
+                if (_floorOwners.ContainsKey(neighbour)) return true;
+            return false;
         }
 
         private bool WithinWorld(double east, double north) =>
