@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace STL.Adapters.Unity.Player
 {
@@ -7,6 +6,7 @@ namespace STL.Adapters.Unity.Player
     public sealed class ThirdPersonCameraAdapter : MonoBehaviour
     {
         [SerializeField] private Transform target;
+        [SerializeField] private PlayerInputAdapter playerInput;
         [SerializeField, Min(1f)] private float distance = 8.5f;
         [SerializeField, Min(0f)] private float focusHeight = 1.35f;
         [SerializeField] private float pitchRadians = 0.32f;
@@ -16,10 +16,6 @@ namespace STL.Adapters.Unity.Player
         [SerializeField, Min(0.1f)] private float gamepadSensitivity = 2.2f;
         [SerializeField, Min(0.1f)] private float followSharpness = 10f;
 
-        private InputAction _mouseLook;
-        private InputAction _stickLook;
-        private InputAction _lockCursor;
-        private InputAction _unlockCursor;
         private float _yawRadians;
         private bool _cursorLocked;
         private bool _initialized;
@@ -28,29 +24,22 @@ namespace STL.Adapters.Unity.Player
 
         private void Awake()
         {
-            _mouseLook = new InputAction("Camera Mouse Look", InputActionType.Value, "<Mouse>/delta");
-            _stickLook = new InputAction("Camera Stick Look", InputActionType.Value, "<Gamepad>/rightStick");
-            _lockCursor = new InputAction("Lock Cursor", InputActionType.Button, "<Mouse>/leftButton");
-            _unlockCursor = new InputAction("Unlock Cursor", InputActionType.Button, "<Keyboard>/escape");
             pitchRadians = Mathf.Clamp(pitchRadians, minimumPitchRadians, maximumPitchRadians);
         }
 
         private void OnEnable()
         {
-            _mouseLook.Enable();
-            _stickLook.Enable();
-            _lockCursor.Enable();
-            _unlockCursor.Enable();
         }
 
         private void Update()
         {
-            if (_unlockCursor.WasPressedThisFrame()) SetCursorLocked(false);
-            else if (_lockCursor.WasPressedThisFrame()) SetCursorLocked(true);
+            if (playerInput == null) return;
+            if (playerInput.UnlockCursorPressed) SetCursorLocked(false);
+            else if (playerInput.LockCursorPressed) SetCursorLocked(true);
 
             if (!_cursorLocked) return;
-            Vector2 mouseDelta = _mouseLook.ReadValue<Vector2>();
-            Vector2 stickDelta = _stickLook.ReadValue<Vector2>();
+            Vector2 mouseDelta = playerInput.MouseLook;
+            Vector2 stickDelta = playerInput.GamepadLook;
             _yawRadians += mouseDelta.x * mouseSensitivity
                 + stickDelta.x * gamepadSensitivity * Time.deltaTime;
             pitchRadians = Mathf.Clamp(pitchRadians - mouseDelta.y * mouseSensitivity
@@ -94,22 +83,7 @@ namespace STL.Adapters.Unity.Player
             Cursor.visible = !locked;
         }
 
-        private void OnDisable()
-        {
-            _mouseLook.Disable();
-            _stickLook.Disable();
-            _lockCursor.Disable();
-            _unlockCursor.Disable();
-            SetCursorLocked(false);
-        }
-
-        private void OnDestroy()
-        {
-            _mouseLook?.Dispose();
-            _stickLook?.Dispose();
-            _lockCursor?.Dispose();
-            _unlockCursor?.Dispose();
-        }
+        private void OnDisable() => SetCursorLocked(false);
 
         private void OnValidate()
         {
