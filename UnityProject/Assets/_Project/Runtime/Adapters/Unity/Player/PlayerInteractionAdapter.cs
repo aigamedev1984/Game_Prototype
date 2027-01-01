@@ -62,7 +62,7 @@ namespace STL.Adapters.Unity.Player
 
             ResourceNodeViewAdapter node = hit.collider.GetComponentInParent<ResourceNodeViewAdapter>();
             if (node == null) return;
-            HarvestResult result = node.TryHarvest();
+            HarvestResult result = node.TryHarvest(inventory);
             if (result.Outcome == HarvestOutcome.InventoryFull)
                 Debug.Log("[Inventory] Not enough space for the full resource yield.", this);
             else if (result.Outcome == HarvestOutcome.Harvested)
