@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../UnityProject/Assets/_Project/Runtime/Core/Contracts/*.cs" Link="Core/%(Filename)%(Extension)" />
+    <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/Survival/*.cs" Link="Survival/%(Filename)%(Extension)" />
+    <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/Inventory/*.cs" Link="Inventory/%(Filename)%(Extension)" />
+    <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/TimeWeather/*.cs" Link="TimeWeather/%(Filename)%(Extension)" />
+    <Compile Include="../../UnityProject/Assets/_Project/Runtime/World/Procedural/*.cs" Link="World/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
