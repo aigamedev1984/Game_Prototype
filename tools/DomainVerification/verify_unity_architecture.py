@@ -171,6 +171,22 @@ def main() -> int:
         except (OSError, json.JSONDecodeError) as exc:
             errors.append(f"Invalid Editor assembly definition: {exc}")
 
+    editmode_asmdef = TEST_ROOT / "EditMode" / "STL.Tests.EditMode.asmdef"
+    if not editmode_asmdef.is_file():
+        errors.append("EditMode test assembly definition is missing.")
+    else:
+        try:
+            editmode_data = json.loads(editmode_asmdef.read_text(encoding="utf-8"))
+            if editmode_data.get("includePlatforms") != ["Editor"]:
+                errors.append("EditMode tests must be restricted to the Editor platform.")
+            for reference in editmode_data.get("references", []):
+                if isinstance(reference, str) and reference.startswith("STL.") and reference not in assemblies:
+                    errors.append(f"EditMode test assembly has unresolved internal reference: {reference}")
+            if "TestAssemblies" not in editmode_data.get("optionalUnityReferences", []):
+                errors.append("EditMode test assembly must reference Unity TestAssemblies.")
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"Invalid EditMode test assembly definition: {exc}")
+
     playmode_asmdef = TEST_ROOT / "PlayMode" / "STL.Tests.PlayMode.asmdef"
     if not playmode_asmdef.is_file():
         errors.append("PlayMode test assembly definition is missing.")
