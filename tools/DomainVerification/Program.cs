@@ -74,6 +74,15 @@ Check(Math.Abs(floorPiece.Position.Up - 0.06) < 0.000001 && Math.Abs(floorPiece.
     "Floor elevation must use the Up axis, not North.");
 Check(construction.TryPlaceFloor(structureA, new WorldPoint(0, 0, 0), 0, true, false).Outcome == ConstructionOutcome.Occupied,
     "Construction must reject overlapping floors.");
+int woodBeforeInvalidPlacement = constructionInventory.Count(woodId);
+Check(construction.TryPlaceFloor(structureA, new WorldPoint(0, 8, 0), 0, false, false).Outcome == ConstructionOutcome.InvalidLocation,
+    "Construction must reject excessive terrain slope.");
+Check(construction.TryPlaceWall(structureA, new GridCell(0, 0), WallSide.North, true).Outcome == ConstructionOutcome.InvalidLocation,
+    "Construction must reject obstructed wall placement.");
+Check(construction.TryPlaceRoof(structureA).Outcome == ConstructionOutcome.IncompleteStructure,
+    "Roof must not be placeable before all floor edges are enclosed.");
+Check(constructionInventory.Count(woodId) == woodBeforeInvalidPlacement,
+    "Rejected construction placements must not consume resources.");
 foreach (WallSide side in new[] { WallSide.North, WallSide.South, WallSide.East, WallSide.West })
     Check(construction.TryPlaceWall(structureA, new GridCell(0, 0), side, false).Succeeded, "Starter wall placement failed.");
 var firstWallPieces = construction.GetStructurePieces(structureA);
