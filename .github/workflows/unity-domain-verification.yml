@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "UnityProject/Assets/_Project/Runtime/**"
+      - "UnityProject/Assets/_Project/Editor/**"
       - "UnityProject/Assets/_Project/Tests/**"
       - "UnityProject/Packages/**"
       - "UnityProject/ProjectSettings/**"
@@ -12,6 +13,7 @@ on:
   push:
     paths:
       - "UnityProject/Assets/_Project/Runtime/**"
+      - "UnityProject/Assets/_Project/Editor/**"
       - "UnityProject/Assets/_Project/Tests/**"
       - "UnityProject/Packages/**"
       - "UnityProject/ProjectSettings/**"
