@@ -38,10 +38,15 @@ Check(inventory.TryRemove(idWood, 5) && inventory.Count(idWood) == 20, "Inventor
 
 var nodeDefinition = new ResourceNodeDefinition(
     StableId.Create("stl:resource:tree"), idWood, hitsToHarvest: 3, yieldQuantity: 3, maximumStackSize: 20);
-var node = new ResourceNodeState(StableId.Create("stl:node:test-tree"), nodeDefinition);
+var harvesting = new HarvestingService();
+var nodeId = StableId.Create("stl:node:test-tree");
+var node = harvesting.RegisterNode(nodeId, nodeDefinition);
+Check(ReferenceEquals(node, harvesting.RegisterNode(nodeId, nodeDefinition)),
+    "Re-registering a streamed node must preserve its existing state.");
+Check(harvesting.RegisteredNodeCount == 1, "Harvesting service registered duplicate node state.");
 var fullInventory = new InventoryState(2);
 Check(fullInventory.TryAdd(idWood, 40, 20), "Harvest test setup failed to fill inventory.");
-Check(HarvestingRules.ApplyHit(node, fullInventory).Outcome == HarvestOutcome.Damaged, "First resource hit should damage node.");
+Check(harvesting.ApplyHit(nodeId, fullInventory).Outcome == HarvestOutcome.Damaged, "First resource hit should damage node.");
 Check(HarvestingRules.ApplyHit(node, fullInventory).Outcome == HarvestOutcome.Damaged, "Second resource hit should damage node.");
 Check(HarvestingRules.ApplyHit(node, fullInventory).Outcome == HarvestOutcome.InventoryFull, "Final hit must be preserved when inventory is full.");
 Check(node.HitsRemaining == 1 && !node.IsDepleted, "Full inventory must not deplete the resource node.");
@@ -49,7 +54,7 @@ Check(fullInventory.TryRemove(idWood, 40), "Could not clear inventory for harves
 var harvested = HarvestingRules.ApplyHit(node, fullInventory);
 Check(harvested.Outcome == HarvestOutcome.Harvested && fullInventory.Count(idWood) == 3,
     "Final harvest should atomically add the configured yield.");
-Check(HarvestingRules.ApplyHit(node, fullInventory).Outcome == HarvestOutcome.Unavailable,
+Check(harvesting.ApplyHit(nodeId, fullInventory).Outcome == HarvestOutcome.Unavailable,
     "Depleted resource node must not be harvestable again.");
 
 var clock = new WorldClock(240.0);
