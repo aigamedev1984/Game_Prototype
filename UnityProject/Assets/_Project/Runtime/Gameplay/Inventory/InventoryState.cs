@@ -47,8 +47,8 @@ namespace STL.Gameplay.Inventory
             int available = 0;
             for (int i = 0; i < _slots.Length; i++)
             {
-                if (_slots[i].HasValue && _slots[i].Value.ItemId == itemId)
-                    available += maximumStackSize - _slots[i].Value.Quantity;
+                if (_slots[i].HasValue && _slots[i].GetValueOrDefault().ItemId == itemId)
+                    available += maximumStackSize - _slots[i].GetValueOrDefault().Quantity;
                 else if (!_slots[i].HasValue)
                     available += maximumStackSize;
             }
@@ -57,8 +57,9 @@ namespace STL.Gameplay.Inventory
             int remaining = quantity;
             for (int i = 0; i < _slots.Length && remaining > 0; i++)
             {
-                if (!_slots[i].HasValue || _slots[i].Value.ItemId != itemId) continue;
-                InventorySlot current = _slots[i].Value;
+                if (!_slots[i].HasValue) continue;
+                InventorySlot current = _slots[i].GetValueOrDefault();
+                if (current.ItemId != itemId) continue;
                 int moved = Math.Min(remaining, maximumStackSize - current.Quantity);
                 if (moved > 0) { _slots[i] = new InventorySlot(itemId, current.Quantity + moved); remaining -= moved; }
             }
@@ -78,8 +79,9 @@ namespace STL.Gameplay.Inventory
             int remaining = quantity;
             for (int i = _slots.Length - 1; i >= 0 && remaining > 0; i--)
             {
-                if (!_slots[i].HasValue || _slots[i].Value.ItemId != itemId) continue;
-                InventorySlot current = _slots[i].Value;
+                if (!_slots[i].HasValue) continue;
+                InventorySlot current = _slots[i].GetValueOrDefault();
+                if (current.ItemId != itemId) continue;
                 int removed = Math.Min(remaining, current.Quantity);
                 remaining -= removed;
                 _slots[i] = removed == current.Quantity ? (InventorySlot?)null
