@@ -7,7 +7,6 @@ on:
       - "tools/DomainVerification/**"
       - ".github/workflows/unity-domain-verification.yml"
   push:
-    branches: [main]
     paths:
       - "UnityProject/Assets/_Project/Runtime/**"
       - "tools/DomainVerification/**"
