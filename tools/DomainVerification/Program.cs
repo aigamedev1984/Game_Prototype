@@ -1,5 +1,6 @@
 using STL.Core;
 using STL.Gameplay.Inventory;
+using STL.Gameplay.Player;
 using STL.Gameplay.Survival;
 using STL.Gameplay.TimeWeather;
 using STL.World.Procedural;
@@ -16,6 +17,15 @@ for (int i = 0; i < 1000; i++)
 var fullRange = new DeterministicRandom(9UL);
 int wideRangeValue = fullRange.Range(int.MinValue, int.MaxValue);
 Check(wideRangeValue >= int.MinValue && wideRangeValue < int.MaxValue, "Wide random range overflowed.");
+
+var forward = PlayerMovementRules.CalculateDirection(0, 1, 0);
+Check(Math.Abs(forward.East) < 0.000001 && Math.Abs(forward.North + 1) < 0.000001, "Camera-relative forward movement changed.");
+var right = PlayerMovementRules.CalculateDirection(1, 0, 0);
+Check(Math.Abs(right.East - 1) < 0.000001 && Math.Abs(right.North) < 0.000001, "Camera-relative right movement changed.");
+var rotatedForward = PlayerMovementRules.CalculateDirection(0, 1, Math.PI / 2);
+Check(Math.Abs(rotatedForward.East + 1) < 0.000001 && Math.Abs(rotatedForward.North) < 0.000001, "Camera yaw rotation is incorrect.");
+var diagonal = PlayerMovementRules.CalculateDirection(1, 1, 0);
+Check(Math.Abs(diagonal.East * diagonal.East + diagonal.North * diagonal.North - 1) < 0.000001, "Diagonal movement must be normalized.");
 
 var idWood = StableId.Create("stl:item:wood");
 var inventory = new InventoryState(2);
