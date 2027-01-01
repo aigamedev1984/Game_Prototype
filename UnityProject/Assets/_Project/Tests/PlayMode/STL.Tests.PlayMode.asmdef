@@ -3,7 +3,9 @@
   "rootNamespace": "STL.Tests.PlayMode",
   "references": [
     "STL.Adapters.Unity.Time",
-    "STL.Adapters.Unity.Survival"
+    "STL.Adapters.Unity.Survival",
+    "STL.Adapters.Unity.Player",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
