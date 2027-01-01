@@ -4,6 +4,7 @@ using NUnit.Framework;
 using STL.Adapters.Unity.Survival;
 using STL.Adapters.Unity.Time;
 using STL.Adapters.Unity.Player;
+using STL.Adapters.Unity.Core;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine;
@@ -13,6 +14,30 @@ namespace STL.Tests.PlayMode
 {
     public sealed class RuntimeFoundationPlayModeTests
     {
+        [UnityTest]
+        public IEnumerator FixedSimulationRateRestoresGlobalSettingsWhenDisabled()
+        {
+            float originalFixedDelta = Time.fixedDeltaTime;
+            float originalMaximumDelta = Time.maximumDeltaTime;
+
+            GameObject owner = new GameObject("Test Fixed Simulation Owner");
+            owner.SetActive(false);
+            FixedSimulationRateAdapter adapter = owner.AddComponent<FixedSimulationRateAdapter>();
+            FieldInfo rateField = typeof(FixedSimulationRateAdapter).GetField(
+                "updatesPerSecond", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(rateField, Is.Not.Null);
+            rateField.SetValue(adapter, 120f);
+            owner.SetActive(true);
+
+            Assert.That(Time.fixedDeltaTime, Is.EqualTo(1f / 120f).Within(0.000001f));
+            owner.SetActive(false);
+            Assert.That(Time.fixedDeltaTime, Is.EqualTo(originalFixedDelta).Within(0.000001f));
+            Assert.That(Time.maximumDeltaTime, Is.EqualTo(originalMaximumDelta).Within(0.000001f));
+
+            Object.Destroy(owner);
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator WorldClockAdvancesOnFixedSimulationTicks()
         {
