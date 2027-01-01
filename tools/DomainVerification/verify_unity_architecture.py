@@ -9,7 +9,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UNITY_PROJECT_ROOT = REPO_ROOT / "UnityProject"
-PROJECT_ASSETS_ROOT = UNITY_PROJECT_ROOT / "Assets" / "_Project"
+ASSETS_ROOT = UNITY_PROJECT_ROOT / "Assets"
+PROJECT_ASSETS_ROOT = ASSETS_ROOT / "_Project"
 RUNTIME_ROOT = PROJECT_ASSETS_ROOT / "Runtime"
 EDITOR_ROOT = PROJECT_ASSETS_ROOT / "Editor"
 TEST_ROOT = PROJECT_ASSETS_ROOT / "Tests"
@@ -189,14 +190,28 @@ def main() -> int:
     if not version_control_settings.is_file() or "m_Mode: Visible Meta Files" not in version_control_settings.read_text(encoding="utf-8"):
         errors.append("Unity version control mode must be Visible Meta Files.")
 
-    for source in sorted(list(EDITOR_ROOT.rglob("*.cs")) + list(EDITOR_ROOT.rglob("*.asmdef"))):
-        meta = Path(str(source) + ".meta")
-        if not meta.is_file():
-            errors.append(f"Editor asset is missing its committed .meta file: {source.relative_to(REPO_ROOT)}")
-    for source in sorted(list((TEST_ROOT / "PlayMode").rglob("*.cs")) + list((TEST_ROOT / "PlayMode").rglob("*.asmdef"))):
-        meta = Path(str(source) + ".meta")
-        if not meta.is_file():
-            errors.append(f"PlayMode test asset is missing its committed .meta file: {source.relative_to(REPO_ROOT)}")
+    # Every asset and folder under Assets must have a committed, unique Unity GUID.
+    seen_guids: dict[str, Path] = {}
+    if ASSETS_ROOT.is_dir():
+        for asset in sorted(ASSETS_ROOT.rglob("*")):
+            if asset.name.endswith(".meta"):
+                continue
+            meta = Path(str(asset) + ".meta")
+            if not meta.is_file():
+                errors.append(f"Unity asset/folder is missing its committed .meta file: {asset.relative_to(REPO_ROOT)}")
+                continue
+            match = re.search(r"^guid:\\s*([0-9a-fA-F]{32})\\s*$", meta.read_text(encoding="utf-8"), re.MULTILINE)
+            if not match:
+                errors.append(f"Unity metadata has no valid 32-character GUID: {meta.relative_to(REPO_ROOT)}")
+                continue
+            guid = match.group(1).lower()
+            if guid in seen_guids:
+                errors.append(
+                    f"Duplicate Unity GUID {guid}: {seen_guids[guid].relative_to(REPO_ROOT)} and "
+                    f"{meta.relative_to(REPO_ROOT)}"
+                )
+            else:
+                seen_guids[guid] = meta
 
     if errors:
         for error in errors:
