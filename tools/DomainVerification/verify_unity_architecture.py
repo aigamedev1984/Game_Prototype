@@ -32,6 +32,8 @@ REQUIRED_DOMAIN_ASSEMBLIES = {
     "STL.Gameplay.Harvesting",
     "STL.Gameplay.Construction",
     "STL.Gameplay.TimeWeather",
+    "STL.Gameplay.Interaction",
+    "STL.Persistence.Contracts",
     "STL.Gameplay.Player",
     "STL.World.Procedural",
 }
