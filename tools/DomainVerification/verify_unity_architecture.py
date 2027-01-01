@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Static architecture guardrails for the Unity runtime source tree."""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+RUNTIME_ROOT = REPO_ROOT / "UnityProject" / "Assets" / "_Project" / "Runtime"
+REQUIRED_DOMAIN_ASSEMBLIES = {
+    "STL.Core.Contracts",
+    "STL.Gameplay.Survival",
+    "STL.Gameplay.Inventory",
+    "STL.Gameplay.TimeWeather",
+    "STL.Gameplay.Player",
+    "STL.World.Procedural",
+}
+FORBIDDEN_NETWORK_PATTERNS = (
+    re.compile(r"\bUnityWebRequest\b"),
+    re.compile(r"\bHttpClient\b"),
+    re.compile(r"\bWebClient\b"),
+    re.compile(r"\bTcpClient\b"),
+    re.compile(r"\bUdpClient\b"),
+    re.compile(r"\bWebSocket\b"),
+    re.compile(r"\bSystem\.Net\.Http\b"),
+    re.compile(r"\bUnityEngine\.Networking\b"),
+    re.compile(r"\bWWW\s*\("),
+)
+
+
+def fail(message: str) -> None:
+    print(f"FAIL: {message}", file=sys.stderr)
+
+
+def main() -> int:
+    errors: list[str] = []
+    asmdef_paths = sorted(RUNTIME_ROOT.rglob("*.asmdef"))
+    if not asmdef_paths:
+        fail("No runtime assembly definitions were found.")
+        return 1
+
+    assemblies: dict[str, dict] = {}
+    paths_by_name: dict[str, Path] = {}
+    for path in asmdef_paths:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"Invalid assembly definition {path.relative_to(REPO_ROOT)}: {exc}")
+            continue
+        name = data.get("name")
+        if not isinstance(name, str) or not name:
+            errors.append(f"Assembly definition has no valid name: {path.relative_to(REPO_ROOT)}")
+            continue
+        if name in assemblies:
+            errors.append(f"Duplicate assembly name: {name}")
+            continue
+        assemblies[name] = data
+        paths_by_name[name] = path
+
+    for name in sorted(REQUIRED_DOMAIN_ASSEMBLIES):
+        if name not in assemblies:
+            errors.append(f"Required domain assembly is missing: {name}")
+        elif assemblies[name].get("noEngineReferences") is not True:
+            errors.append(f"Domain assembly must set noEngineReferences=true: {name}")
+
+    graph: dict[str, list[str]] = {name: [] for name in assemblies}
+    for name, data in assemblies.items():
+        references = data.get("references", [])
+        if not isinstance(references, list):
+            errors.append(f"Assembly references must be an array: {name}")
+            continue
+        for reference in references:
+            if reference in assemblies:
+                graph[name].append(reference)
+            elif not isinstance(reference, str) or not reference:
+                errors.append(f"Invalid assembly reference in {name}: {reference!r}")
+
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(name: str) -> None:
+        if name in visiting:
+            errors.append(f"Assembly dependency cycle detected at: {name}")
+            return
+        if name in visited:
+            return
+        visiting.add(name)
+        for dependency in graph.get(name, []):
+            visit(dependency)
+        visiting.remove(name)
+        visited.add(name)
+
+    for name in graph:
+        visit(name)
+
+    for name in REQUIRED_DOMAIN_ASSEMBLIES:
+        if name in graph and "STL.Adapters.Unity" in graph[name]:
+            errors.append(f"Domain assembly must not depend on Unity adapters: {name}")
+
+    for name, path in paths_by_name.items():
+        if assemblies[name].get("noEngineReferences") is not True:
+            continue
+        for source in path.parent.rglob("*.cs"):
+            text = source.read_text(encoding="utf-8")
+            if re.search(r"\busing\s+UnityEngine\b|\bUnityEngine\s*\.", text):
+                errors.append(
+                    f"UnityEngine reference found inside engine-independent assembly {name}: "
+                    f"{source.relative_to(REPO_ROOT)}"
+                )
+
+    for source in sorted(RUNTIME_ROOT.rglob("*.cs")):
+        text = source.read_text(encoding="utf-8")
+        for pattern in FORBIDDEN_NETWORK_PATTERNS:
+            if pattern.search(text):
+                errors.append(
+                    f"Runtime network API {pattern.pattern!r} found in {source.relative_to(REPO_ROOT)}"
+                )
+
+    if errors:
+        for error in errors:
+            fail(error)
+        return 1
+
+    print(
+        f"PASS: {len(assemblies)} runtime assemblies; "
+        f"acyclic dependencies; domain assemblies are Unity-independent; "
+        f"no runtime network APIs detected."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
