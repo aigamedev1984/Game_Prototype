@@ -4,7 +4,9 @@
   "references": [
     "STL.Core.Contracts",
     "STL.Adapters.Unity.World",
-    "STL.Adapters.Unity.Building"
+    "STL.Adapters.Unity.Building",
+    "STL.Gameplay.Interaction",
+    "STL.Persistence.Contracts"
   ],
   "includePlatforms": [
     "Editor"
