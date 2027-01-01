@@ -54,6 +54,12 @@ namespace STL.Editor
             controller.height = 1.8f;
             controller.radius = 0.35f;
             controller.center = new Vector3(0f, 0.9f, 0f);
+            GameObject avatar = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            avatar.name = "Player Visual";
+            avatar.transform.SetParent(player.transform, false);
+            avatar.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+            avatar.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
+            UnityEngine.Object.DestroyImmediate(avatar.GetComponent<Collider>());
             PlayerInputAdapter input = player.AddComponent<PlayerInputAdapter>();
             ShelterMembershipAdapter shelterMembership = player.AddComponent<ShelterMembershipAdapter>();
             PlayerMotorAdapter motor = player.AddComponent<PlayerMotorAdapter>();
