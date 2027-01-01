@@ -17,6 +17,7 @@ namespace STL.Adapters.Unity.Player
         private CharacterController _controller;
         private InputAction _moveAction;
         private float _verticalVelocity;
+        private Vector2 _moveInput;
 
         private void Awake()
         {
@@ -31,11 +32,22 @@ namespace STL.Adapters.Unity.Player
         }
 
         private void OnEnable() => _moveAction.Enable();
-        private void OnDisable() => _moveAction.Disable();
+        private void OnDisable()
+        {
+            _moveInput = Vector2.zero;
+            _moveAction.Disable();
+        }
+
+        // Input System defaults to Dynamic Update. Sample input here, then consume the
+        // latest value in FixedUpdate so physics never reads an out-of-phase input event.
+        private void Update()
+        {
+            _moveInput = _moveAction.ReadValue<Vector2>();
+        }
 
         private void FixedUpdate()
         {
-            Vector2 input = _moveAction.ReadValue<Vector2>();
+            Vector2 input = _moveInput;
             if (survival != null && (!survival.IsAlive || survival.IsResting)) input = Vector2.zero;
             double yaw = cameraRig != null ? cameraRig.YawRadians : 0.0;
             PlanarDirection direction = PlayerMovementRules.CalculateDirection(input.x, input.y, yaw);
