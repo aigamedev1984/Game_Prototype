@@ -1,32 +1,31 @@
 using System;
+using System.Collections.Generic;
 using STL.Core;
 
 namespace STL.World.Procedural
 {
     public enum BuildingHeightBasis { Unknown, Authored, Estimated, ValidatedSource, AcceptedMeasurement }
 
-    /// <summary>Local road centreline. Points are already in the blueprint's local metre frame.</summary>
     public sealed class CityRoadDefinition
     {
         public StableId Id { get; }
         public string RoadClass { get; }
-        public WorldPoint[] Centreline { get; }
+        public IReadOnlyList<WorldPoint> Centreline { get; }
 
         public CityRoadDefinition(StableId id, string roadClass, WorldPoint[] centreline)
         {
             if (!id.IsValid) throw new ArgumentException("Road identity is required.", nameof(id));
             if (string.IsNullOrWhiteSpace(roadClass)) throw new ArgumentException("Road class is required.", nameof(roadClass));
             if (centreline == null || centreline.Length < 2) throw new ArgumentException("A road needs at least two points.", nameof(centreline));
-            Id = id; RoadClass = roadClass; Centreline = (WorldPoint[])centreline.Clone();
+            Id = id; RoadClass = roadClass; Centreline = Array.AsReadOnly((WorldPoint[])centreline.Clone());
         }
     }
 
-    /// <summary>Footprint and optional visual height hint. This is not enterability or occupancy.</summary>
     public sealed class CityBuildingDefinition
     {
         public StableId Id { get; }
         public string ArchetypeId { get; }
-        public WorldPoint[] Footprint { get; }
+        public IReadOnlyList<WorldPoint> Footprint { get; }
         public BuildingHeightBasis HeightBasis { get; }
         public double? HeightMetres { get; }
 
@@ -40,15 +39,12 @@ namespace STL.World.Procedural
                 throw new ArgumentOutOfRangeException(nameof(heightMetres));
             if (heightBasis == BuildingHeightBasis.Unknown && heightMetres.HasValue)
                 throw new ArgumentException("Unknown height basis cannot carry a numeric height.", nameof(heightMetres));
-            Id = id; ArchetypeId = archetypeId; Footprint = (WorldPoint[])footprint.Clone();
+            Id = id; ArchetypeId = archetypeId; Footprint = Array.AsReadOnly((WorldPoint[])footprint.Clone());
             HeightBasis = heightBasis; HeightMetres = heightMetres;
         }
     }
 
-    /// <summary>
-    /// Offline, versioned city input. Unity builds terrain, roads, blocks, and building presentation
-    /// from local assets; this contract performs no network access and contains no address lookup.
-    /// </summary>
+    /// <summary>Offline local city input. Unity presents this content procedurally; no runtime network access or addresses.</summary>
     public sealed class CityWorldBlueprint
     {
         public const string CurrentSchema = "1.0.0";
@@ -56,8 +52,8 @@ namespace STL.World.Procedural
         public string ReleaseId { get; }
         public StableId CoordinateFrameId { get; }
         public ulong WorldSeed { get; }
-        public CityRoadDefinition[] Roads { get; }
-        public CityBuildingDefinition[] Buildings { get; }
+        public IReadOnlyList<CityRoadDefinition> Roads { get; }
+        public IReadOnlyList<CityBuildingDefinition> Buildings { get; }
 
         public CityWorldBlueprint(string releaseId, StableId coordinateFrameId, ulong worldSeed,
             CityRoadDefinition[] roads, CityBuildingDefinition[] buildings, string schemaVersion = CurrentSchema)
@@ -66,23 +62,24 @@ namespace STL.World.Procedural
             if (!coordinateFrameId.IsValid) throw new ArgumentException("A coordinate frame ID is required.", nameof(coordinateFrameId));
             if (!string.Equals(schemaVersion, CurrentSchema, StringComparison.Ordinal))
                 throw new ArgumentException("Unsupported city blueprint schema version.", nameof(schemaVersion));
-            Roads = roads == null ? Array.Empty<CityRoadDefinition>() : (CityRoadDefinition[])roads.Clone();
-            Buildings = buildings == null ? Array.Empty<CityBuildingDefinition>() : (CityBuildingDefinition[])buildings.Clone();
+            CityRoadDefinition[] roadCopy = roads == null ? Array.Empty<CityRoadDefinition>() : (CityRoadDefinition[])roads.Clone();
+            CityBuildingDefinition[] buildingCopy = buildings == null ? Array.Empty<CityBuildingDefinition>() : (CityBuildingDefinition[])buildings.Clone();
+            Roads = Array.AsReadOnly(roadCopy);
+            Buildings = Array.AsReadOnly(buildingCopy);
             ReleaseId = releaseId; CoordinateFrameId = coordinateFrameId; WorldSeed = worldSeed; SchemaVersion = schemaVersion;
             EnsureUniqueIds();
         }
 
         private void EnsureUniqueIds()
         {
-            var ids = new System.Collections.Generic.HashSet<StableId>();
-            for (int i = 0; i < Roads.Length; i++)
+            var ids = new HashSet<StableId>();
+            for (int i = 0; i < Roads.Count; i++)
                 if (Roads[i] == null || !ids.Add(Roads[i].Id)) throw new ArgumentException("City blueprint contains a null or duplicate road identity.");
-            for (int i = 0; i < Buildings.Length; i++)
+            for (int i = 0; i < Buildings.Count; i++)
                 if (Buildings[i] == null || !ids.Add(Buildings[i].Id)) throw new ArgumentException("City blueprint contains a null or duplicate building identity.");
         }
     }
 
-    /// <summary>Stable, reproducible visual variation; never changes geographic geometry or identity.</summary>
     public static class ProceduralVariation
     {
         public static int SelectVariant(ulong worldSeed, StableId featureId, string contentVersion, int variantCount)
