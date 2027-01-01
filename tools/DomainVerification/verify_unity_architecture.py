@@ -18,6 +18,7 @@ REQUIRED_ADAPTER_ASSEMBLIES = {
     "STL.Adapters.Unity.Time",
     "STL.Adapters.Unity.Survival",
     "STL.Adapters.Unity.Building",
+    "STL.Adapters.Unity.Construction",
 }
 REQUIRED_DOMAIN_ASSEMBLIES = {
     "STL.Core.Contracts",
