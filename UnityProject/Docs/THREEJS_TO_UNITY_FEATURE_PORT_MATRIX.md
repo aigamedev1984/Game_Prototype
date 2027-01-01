@@ -13,6 +13,7 @@ This matrix records what must be preserved from the browser prototype and what i
 | Day/night cycle | Single authoritative 240-second world clock with typed phase-change event | Domain and Unity adapter added; lighting/weather presentation pending |
 | Health and hunger | Isolated survival vitals/rules; 0.08 hunger drain, 0.25 starvation damage, 0.6944444 night-exposure damage | Domain and Unity adapter added |
 | Berry eating | Interaction command consumes one configured food item and restores 18 hunger | Unity adapter added; content/UI validation pending |
+| Interaction targeting and dispatch | Stable actor/target/action IDs, availability, range, line-of-sight and capability-owned handlers | Engine-independent interaction service and contract tests added; Unity raycast adapter integration pending |
 | Thirst and drinking | Independent thirst vital, water sources, drink items and dehydration rules | Not yet ported |
 | Stamina | Independent stamina pool, movement/action costs and recovery | Not yet ported |
 | Crafting and equipment | Recipe definitions, stations, equipment, durability and repair | Not yet ported |
@@ -27,7 +28,7 @@ This matrix records what must be preserved from the browser prototype and what i
 | Construction and starter shelter | Independent multi-structure domain service: 4m square floors, 6m walls, resource costs, dynamic roof fit, free starter shelter, stable structure/piece IDs | Domain rules and Unity service adapter implemented/tested; build-mode pointer UI, ghost visuals, and prefab/physics validation pending |
 | Death screen/restart | Death state event, presentation flow, controlled restart/save policy | Not yet ported |
 | Enemy definitions and AI | Separate content definitions, spawn policy, perception, behavior, damage, drops, and lifecycle modules | Not yet ported |
-| Save/load | Versioned module-owned snapshots keyed by stable IDs; never GameObject or mesh IDs | Architecture defined; implementation pending |
+| Save/load | Versioned module-owned snapshots keyed by stable IDs; never GameObject or mesh IDs | Snapshot and atomic-store contracts plus contract tests added; serialization, storage, migrations and gameplay module implementations pending |
 | Chunk visibility/performance | Local city chunk streaming, batched meshes, LOD, pooling, collision proxies, bounded memory | Architecture planned; implementation pending |
 
 ## Migration constraints
