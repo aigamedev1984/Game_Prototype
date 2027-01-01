@@ -13,6 +13,9 @@ var first = new DeterministicRandom(24681357UL, 17UL);
 var second = new DeterministicRandom(24681357UL, 17UL);
 for (int i = 0; i < 1000; i++)
     Check(first.NextUInt() == second.NextUInt(), "PCG streams must be reproducible.");
+var fullRange = new DeterministicRandom(9UL);
+int wideRangeValue = fullRange.Range(int.MinValue, int.MaxValue);
+Check(wideRangeValue >= int.MinValue && wideRangeValue < int.MaxValue, "Wide random range overflowed.");
 
 var idWood = StableId.Create("stl:item:wood");
 var inventory = new InventoryState(2);
@@ -48,9 +51,17 @@ var building = new CityBuildingDefinition(buildingId, "residential_lowrise", new
     new WorldPoint(10, 10, 0), new WorldPoint(20, 10, 0), new WorldPoint(20, 20, 0), new WorldPoint(10, 20, 0)
 }, BuildingHeightBasis.Estimated, 8.5);
 var blueprint = new CityWorldBlueprint("offline-fixture", frameId, 123UL, new[] { road }, new[] { building });
-Check(blueprint.Roads.Length == 1 && blueprint.Buildings.Length == 1, "Local city blueprint did not retain its features.");
+Check(blueprint.Roads.Count == 1 && blueprint.Buildings.Count == 1, "Local city blueprint did not retain its features.");
+var mutableRoadPoints = new[] { new WorldPoint(1, 2, 0), new WorldPoint(3, 4, 0) };
+var immutableRoad = new CityRoadDefinition(StableId.Create("stl:road:immutable"), "local", mutableRoadPoints);
+mutableRoadPoints[0] = new WorldPoint(999, 999, 999);
+Check(immutableRoad.Centreline[0].East == 1, "Road geometry must be defensively copied.");
+var mutableRoads = new[] { road };
+var immutableBlueprint = new CityWorldBlueprint("immutable-fixture", frameId, 124UL, mutableRoads, new[] { building });
+mutableRoads[0] = null!;
+Check(immutableBlueprint.Roads[0] != null, "Blueprint collections must be defensively copied.");
 int variantA = ProceduralVariation.SelectVariant(123UL, buildingId, "appearance-1", 7);
 int variantB = ProceduralVariation.SelectVariant(123UL, buildingId, "appearance-1", 7);
 Check(variantA == variantB && variantA >= 0 && variantA < 7, "Appearance variation must be deterministic and bounded.");
 
-Console.WriteLine("PASS: deterministic RNG, inventory, world clock, survival rules, local city blueprint, and stable procedural variation.");
+Console.WriteLine("PASS: deterministic RNG, inventory, world clock, survival rules, immutable local city blueprint, and stable procedural variation.");
