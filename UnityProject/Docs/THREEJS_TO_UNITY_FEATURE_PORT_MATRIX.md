@@ -28,4 +28,5 @@ This matrix records what must be preserved from the browser prototype and what i
 - The shipped Unity runtime makes no external map/data requests. A reviewed local world package is imported during development and shipped as local content.
 - Unity generates terrain/road/building/vegetation presentation from local content. Canonical road topology and persistent feature identities are data; meshes and GameObjects are disposable output.
 - Accuracy is judged at playable scale: recognizable street layout, district character, building density, navigable roads, and landmarks. Survey-grade reconstruction is explicitly not a goal.
+- Initial performance target: 60 fps on a GTX 1660-class Windows PC, with profiling and measured budgets before citywide rollout.
 - Keep every capability independently testable and replaceable. No central GameManager or catch-all adapter assembly.
