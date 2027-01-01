@@ -258,7 +258,7 @@ namespace STL.Gameplay.Construction
                 return Fail(ConstructionOutcome.InventoryFull, structureId, "Not enough wood for a floor.");
 
             var piece = new ConstructionPiece(NewPieceId(), structureId, ConstructionPieceType.Floor,
-                new WorldPoint(east, groundHeight + _config.FloorThickness / 2.0, north),
+                new WorldPoint(east, north, groundHeight + _config.FloorThickness / 2.0),
                 _config.GridSize, _config.FloorThickness, _config.GridSize, 0.0, cell);
             state.Floors.Add(cell, piece);
             _floorOwners.Add(cell, structureId);
@@ -340,7 +340,7 @@ namespace STL.Gameplay.Construction
             StableId structureId = CreateStructure();
             ConstructionStructureState state = _structures[structureId];
             var floor = new ConstructionPiece(NewPieceId(), structureId, ConstructionPieceType.Floor,
-                new WorldPoint(east, groundHeight + _config.FloorThickness / 2.0, north),
+                new WorldPoint(east, north, groundHeight + _config.FloorThickness / 2.0),
                 _config.GridSize, _config.FloorThickness, _config.GridSize, 0.0, cell);
             state.Floors.Add(cell, floor);
             _floorOwners.Add(cell, structureId);
@@ -387,7 +387,7 @@ namespace STL.Gameplay.Construction
             double north = floor.Position.North + (side == WallSide.North ? half : side == WallSide.South ? -half : 0.0);
             double rotation = side == WallSide.East || side == WallSide.West ? Math.PI / 2.0 : 0.0;
             return new ConstructionPiece(NewPieceId(), structureId, ConstructionPieceType.Wall,
-                new WorldPoint(east, floor.Position.Up + _config.FloorThickness / 2.0 + _config.WallHeight / 2.0, north),
+                new WorldPoint(east, north, floor.Position.Up + _config.FloorThickness / 2.0 + _config.WallHeight / 2.0),
                 _config.GridSize, _config.WallHeight, _config.WallThickness, rotation, cell, side);
         }
 
@@ -405,7 +405,7 @@ namespace STL.Gameplay.Construction
                 top = Math.Max(top, floor.Position.Up + _config.FloorThickness / 2.0 + _config.WallHeight);
             }
             return new ConstructionPiece(id, state.Id, ConstructionPieceType.Roof,
-                new WorldPoint((minEast + maxEast) / 2.0, top + _config.RoofThickness / 2.0, (minNorth + maxNorth) / 2.0),
+                new WorldPoint((minEast + maxEast) / 2.0, (minNorth + maxNorth) / 2.0, top + _config.RoofThickness / 2.0),
                 maxEast - minEast, _config.RoofThickness, maxNorth - minNorth, 0.0, default(GridCell));
         }
 
