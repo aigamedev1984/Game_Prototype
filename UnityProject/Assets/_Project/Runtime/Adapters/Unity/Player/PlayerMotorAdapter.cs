@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using STL.Gameplay.Player;
+using STL.Adapters.Unity.Survival;
 
 namespace STL.Adapters.Unity.Player
 {
@@ -8,6 +9,7 @@ namespace STL.Adapters.Unity.Player
     public sealed class PlayerMotorAdapter : MonoBehaviour
     {
         [SerializeField] private ThirdPersonCameraAdapter cameraRig;
+        [SerializeField] private SurvivalRuntimeAdapter survival;
         [SerializeField, Min(0.1f)] private float walkSpeed = 8.5f;
         [SerializeField] private float gravity = -25f;
         [SerializeField, Min(0.1f)] private float turnSharpness = 12f;
@@ -34,6 +36,7 @@ namespace STL.Adapters.Unity.Player
         private void FixedUpdate()
         {
             Vector2 input = _moveAction.ReadValue<Vector2>();
+            if (survival != null && (!survival.IsAlive || survival.IsResting)) input = Vector2.zero;
             double yaw = cameraRig != null ? cameraRig.YawRadians : 0.0;
             PlanarDirection direction = PlayerMovementRules.CalculateDirection(input.x, input.y, yaw);
             Vector3 horizontal = new Vector3((float)direction.East, 0f, (float)direction.North) * walkSpeed;
