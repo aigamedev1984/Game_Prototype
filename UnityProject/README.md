@@ -11,9 +11,9 @@ Open this folder in Unity Hub using the pinned Editor version. The Three.js prot
 
 ## Current state
 
-The repository contains the first migration foundation: stable identities, double-precision ENU world coordinates, deterministic random streams, survival/inventory/harvesting/construction/time domain rules, and separate Unity adapters.
+The repository contains the first migration foundation: stable identities, double-precision ENU world coordinates, deterministic random streams, survival/inventory/harvesting/construction/time domain rules, separate Unity adapters, explicit text-serialization/visible-meta settings, an Editor-only integration-scene generator, and initial PlayMode smoke tests.
 
-This is not yet a playable Unity build. There is not yet a committed playable scene, HUD, complete survival loop, city importer/generator, save/load implementation, or Unity Editor/PlayMode/Windows Player verification.
+This is not yet a playable Unity build. The integration-scene generator has not yet been run in a Unity Editor, and there is not yet a committed playable scene, HUD, complete survival loop, city importer/generator, save/load implementation, or verified Unity Editor/PlayMode/Windows Player build.
 
 ## Build and verification policy
 
