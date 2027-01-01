@@ -26,6 +26,15 @@ namespace STL.Editor
         [MenuItem("STL/Setup/Create Survival Vertical Slice Scene")]
         public static void CreateSurvivalVerticalSliceScene()
         {
+            // Make the initial development target explicit instead of relying on local Editor defaults.
+            EditorUserBuildSettings.SwitchActiveBuildTarget(
+                BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+            PlayerSettings.activeInputHandler = PlayerSettings.ActiveInputHandler.InputSystemPackage;
+            PlayerSettings.productName = "Saint Louis Survival";
+            PlayerSettings.defaultScreenWidth = 1600;
+            PlayerSettings.defaultScreenHeight = 900;
+            PlayerSettings.runInBackground = true;
+
             EnsureFolder("Assets/_Project", "Scenes");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
