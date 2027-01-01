@@ -9,6 +9,7 @@
   <ItemGroup>
     <Compile Include="../../UnityProject/Assets/_Project/Runtime/Core/Contracts/*.cs" Link="Core/%(Filename)%(Extension)" />
     <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/Survival/*.cs" Link="Survival/%(Filename)%(Extension)" />
+    <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/Player/*.cs" Link="Player/%(Filename)%(Extension)" />
     <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/Inventory/*.cs" Link="Inventory/%(Filename)%(Extension)" />
     <Compile Include="../../UnityProject/Assets/_Project/Runtime/Gameplay/TimeWeather/*.cs" Link="TimeWeather/%(Filename)%(Extension)" />
     <Compile Include="../../UnityProject/Assets/_Project/Runtime/World/Procedural/*.cs" Link="World/%(Filename)%(Extension)" />
