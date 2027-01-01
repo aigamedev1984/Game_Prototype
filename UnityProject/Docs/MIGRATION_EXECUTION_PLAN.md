@@ -47,6 +47,10 @@ The order intentionally brings survival gameplay forward. City data quality is s
 - Do not add DOTS/ECS, multiplayer, paid services, or paid assets without a measured/product justification and explicit approval.
 - Preserve the existing forest prototype's working rules and feature values during port; tune them only as a separately documented game-design change.
 
+## Feature migration tracking
+
+See [Three.js to Unity feature port matrix](THREEJS_TO_UNITY_FEATURE_PORT_MATRIX.md) for the complete capability-by-capability preservation and redesign checklist.
+
 ## Current implementation
 
 The current migration branch adds Unity project metadata and engine-independent foundations for stable IDs, double-precision world points, deterministic PCG32 random streams, survival vitals/rules, bounded inventory, persistent resource harvesting, world clock, camera-relative player movement rules, and a local city blueprint contract. Unity adapters are split by capability and provide coordinate conversion, third-person camera/movement, fixed 60 Hz timing, survival/world-clock integration, inventory and harvesting bridges, eating/rest controls, and shelter protection/roof visibility. The source project is not yet a playable Unity build. Automated .NET regression verification is added so core rules can be checked without requiring a paid Unity CI license.
