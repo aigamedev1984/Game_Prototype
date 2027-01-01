@@ -4,6 +4,12 @@ on:
   pull_request:
     paths:
       - "UnityProject/Assets/_Project/Runtime/**"
+      - "UnityProject/Assets/_Project/Tests/**"
+      - "UnityProject/Packages/**"
+      - "UnityProject/ProjectSettings/**"
+      - "UnityProject/Assets/_Project/Tests/**"
+      - "UnityProject/Packages/**"
+      - "UnityProject/ProjectSettings/**"
       - "tools/DomainVerification/**"
       - ".github/workflows/unity-domain-verification.yml"
   push:
