@@ -136,7 +136,7 @@ def main() -> int:
         if source.name == "PlayerInputAdapter.cs":
             continue
         source_text = source.read_text(encoding="utf-8")
-        if re.search(r"new\\s+InputAction\\s*\\(", source_text):
+        if re.search(r"new\s+InputAction\s*\(", source_text):
             errors.append(
                 f"Player input actions must be owned by PlayerInputAdapter: {source.relative_to(REPO_ROOT)}"
             )
