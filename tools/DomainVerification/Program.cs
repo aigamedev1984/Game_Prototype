@@ -1,6 +1,7 @@
 using STL.Core;
 using STL.Gameplay.Inventory;
 using STL.Gameplay.Harvesting;
+using STL.Gameplay.Construction;
 using STL.Gameplay.Player;
 using STL.Gameplay.Survival;
 using STL.Gameplay.TimeWeather;
@@ -56,6 +57,48 @@ Check(harvested.Outcome == HarvestOutcome.Harvested && fullInventory.Count(idWoo
     "Final harvest should atomically add the configured yield.");
 Check(harvesting.ApplyHit(nodeId, fullInventory).Outcome == HarvestOutcome.Unavailable,
     "Depleted resource node must not be harvestable again.");
+
+var constructionInventory = new InventoryState(20);
+var woodId = StableId.Create("stl:item:wood");
+var stoneId = StableId.Create("stl:item:stone");
+Check(constructionInventory.TryAdd(woodId, 100, 20), "Construction test wood setup failed.");
+Check(constructionInventory.TryAdd(stoneId, 10, 20), "Construction test stone setup failed.");
+var construction = new ConstructionService(new ConstructionConfig(woodId, stoneId), constructionInventory);
+var structureA = construction.CreateStructure();
+var floorA = construction.TryPlaceFloor(structureA, new WorldPoint(1.0, 1.0, 0), 0, true, false);
+Check(floorA.Succeeded, "Initial floor placement failed.");
+var floorPiece = construction.GetStructurePieces(structureA)[0];
+Check(Math.Abs(floorPiece.Width - 4.0) < 0.000001 && Math.Abs(floorPiece.Depth - 4.0) < 0.000001,
+    "Floor tiles must be square 4m x 4m.");
+Check(construction.TryPlaceFloor(structureA, new WorldPoint(0, 0, 0), 0, true, false).Outcome == ConstructionOutcome.Occupied,
+    "Construction must reject overlapping floors.");
+foreach (WallSide side in new[] { WallSide.North, WallSide.South, WallSide.East, WallSide.West })
+    Check(construction.TryPlaceWall(structureA, new GridCell(0, 0), side, false).Succeeded, "Starter wall placement failed.");
+Check(construction.TryPlaceRoof(structureA).Succeeded, "Complete structure should accept a roof.");
+Check(construction.IsInShelter(new WorldPoint(0, 0, 0)), "Roofed, enclosed floor should provide shelter.");
+var secondFloor = construction.TryPlaceFloor(structureA, new WorldPoint(4, 0, 0), 0, true, false);
+Check(secondFloor.Succeeded, "Adjacent floor should extend the same structure.");
+var roofAfterExpansion = construction.GetStructurePieces(structureA);
+ConstructionPiece roofPiece = null!;
+for (int i = 0; i < roofAfterExpansion.Count; i++)
+    if (roofAfterExpansion[i].Type == ConstructionPieceType.Roof) roofPiece = roofAfterExpansion[i];
+Check(roofPiece != null && Math.Abs(roofPiece.Width - 8.0) < 0.000001,
+    "Roof must dynamically expand to fit all floor tiles.");
+Check(!construction.IsInShelter(new WorldPoint(4, 0, 0)), "Unwalled extension must not count as sheltered.");
+foreach (WallSide side in new[] { WallSide.North, WallSide.South, WallSide.East })
+    Check(construction.TryPlaceWall(structureA, new GridCell(1, 0), side, false).Succeeded,
+        "Second floor perimeter wall placement failed.");
+Check(construction.IsInShelter(new WorldPoint(4, 0, 0)), "Enclosed extension should become sheltered.");
+var structureB = construction.CreateStructure();
+Check(structureB != structureA, "Separate buildings require independent structure identities.");
+Check(construction.TryPlaceFloor(structureB, new WorldPoint(20, 0, 0), 0, true, false).Succeeded,
+    "Second independent structure floor failed.");
+var inventoryBeforeStarter = constructionInventory.Count(woodId) + constructionInventory.Count(stoneId);
+var starter = construction.AddStarterShelter(new WorldPoint(40, 0, 0), 0, false);
+Check(starter.Succeeded && construction.IsInShelter(new WorldPoint(40, 0, 0)),
+    "Pre-made starter shelter should be complete and sheltered.");
+Check(constructionInventory.Count(woodId) + constructionInventory.Count(stoneId) == inventoryBeforeStarter,
+    "Starter shelter should not consume player resources.");
 
 var clock = new WorldClock(240.0);
 var atStart = clock.Advance(0.0);
