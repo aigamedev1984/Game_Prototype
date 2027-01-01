@@ -384,7 +384,7 @@ namespace STL.Gameplay.Construction
         {
             double half = _config.GridSize / 2.0;
             double east = floor.Position.East + (side == WallSide.East ? half : side == WallSide.West ? -half : 0.0);
-            double north = floor.Position.North + (side == WallSide.South ? half : side == WallSide.North ? -half : 0.0);
+            double north = floor.Position.North + (side == WallSide.North ? half : side == WallSide.South ? -half : 0.0);
             double rotation = side == WallSide.East || side == WallSide.West ? Math.PI / 2.0 : 0.0;
             return new ConstructionPiece(NewPieceId(), structureId, ConstructionPieceType.Wall,
                 new WorldPoint(east, floor.Position.Up + _config.FloorThickness / 2.0 + _config.WallHeight / 2.0, north),
