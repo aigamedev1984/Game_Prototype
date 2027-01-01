@@ -23,8 +23,8 @@ Unity performs procedural presentation generation from deterministic seeds and l
 
 ## Survival-first migration sequence
 
-1. **Foundation (in progress):** pinned Unity project, assembly boundaries, stable IDs, coordinate values, deterministic RNG, survival rules, inventory, world clock, offline city blueprint contract, and automated domain tests.
-2. **Playable survival slice:** third-person player movement/camera, terrain collision, HUD, harvestable wood/stone/berries, hunger/health/night exposure, death/restart, and fixed-step simulation.
+1. **Foundation (in progress):** pinned Unity project, assembly boundaries, stable IDs, coordinate values, deterministic RNG, survival rules, inventory, world clock, camera-relative movement rules, Unity coordinate adapter, offline city blueprint contract, and automated domain/architecture tests.
+2. **Playable survival slice (in progress):** third-person CharacterController motor and camera adapters, 60 Hz fixed-step configuration, independent world-clock and survival runtime adapters. Remaining: local city test scene, terrain collision, HUD, harvestable wood/stone/berries, shelter integration, death/restart, and player verification.
 3. **Shelter and construction:** grid placement, resource costs, starter shelter, enter/exit/resting, collision and player visibility rules.
 4. **City gameplay slice:** local Saint Louis downtown/residential source content, deterministic Unity terrain/road/building generation, street traversal, district variation, and recognizable landmarks.
 5. **Buildings and interiors:** separate entrances, enterability policy, interior templates, room generation, doors, containers, and persistent interior state.
@@ -48,8 +48,8 @@ The order intentionally brings survival gameplay forward. City data quality is s
 
 ## Current implementation
 
-The first commit adds Unity project metadata and engine-independent foundations for stable IDs, double-precision world points, deterministic PCG32 random streams, survival vitals/rules, inventory slots, world clock, and a local city blueprint contract. The source project is not yet a playable Unity build. Automated .NET regression verification is added so core rules can be checked without requiring a paid Unity CI license.
+The current migration branch adds Unity project metadata and engine-independent foundations for stable IDs, double-precision world points, deterministic PCG32 random streams, survival vitals/rules, inventory slots, world clock, camera-relative player movement rules, and a local city blueprint contract. Unity adapters now provide coordinate conversion, third-person camera/movement, fixed 60 Hz timing, and survival/world-clock integration. The source project is not yet a playable Unity build. Automated .NET regression verification is added so core rules can be checked without requiring a paid Unity CI license.
 
 ## Known validation boundary
 
-The .NET regression harness verifies pure C# contracts only. It does not replace Unity Editor compilation, scene validation, physics tests, graphics profiling, or Windows player testing. Those remain required when Unity is installed and the Unity adapters/scene are introduced.
+The .NET regression harness verifies pure C# contracts only. A static CI guard checks assembly acyclicity, engine-independent domain boundaries, and absence of runtime networking APIs. Neither check replaces Unity Editor compilation, scene validation, physics tests, graphics profiling, or Windows player testing. Those remain required before calling the migration playable.
