@@ -1,0 +1,16 @@
+{
+  "name": "STL.Gameplay.Player",
+  "rootNamespace": "STL.Gameplay.Player",
+  "references": [
+    "STL.Core.Contracts"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
