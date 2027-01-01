@@ -1,4 +1,6 @@
-# Architecture — Forest Survival Prototype
+# Architecture — Legacy Three.js Forest Survival Prototype
+
+> **Migration status:** This document describes the retained Three.js reference implementation only. The production target is the Unity project in `UnityProject/`. Do not extend the legacy runtime as the production game. Use `UnityProject/Docs/MIGRATION_EXECUTION_PLAN.md` and the architecture contract in the STL repository for new production systems.
 
 ## Project foundation
 - Vite + TypeScript + Three.js (WebGL 2), deployed to GitHub Pages from `main`.
@@ -77,3 +79,11 @@
 - **New weapon:** add one entry to the upcoming `weaponDefs.ts`; attacks will use the generic damage pipeline.
 - **New scenario:** add a data entry to the upcoming `scenarioDef.ts`; scenario rules will be consumed by the scenario system.
 - **New event:** add its payload to `GameEvents` in `src/events.ts`, then emit it from the simulation system and subscribe from the HUD or scenario system.
+
+## Unity production migration
+
+The production game is migrating to Unity 6.3 LTS in `UnityProject/`. The browser implementation remains available as a feature and behavior reference until each capability is migrated and verified. The new game direction is a single-player survival RPG set in Saint Louis.
+
+The Unity implementation separates pure C# domain rules, application orchestration, Unity adapters, and rebuildable presentation. It consumes versioned local city content; the shipped runtime does not request map, tile, geocoding, or gameplay data from external services. Unity generates terrain, roads, buildings, vegetation, and visual detail from the installed local content. Geographic detail is proportionate to recognizable, navigable gameplay rather than survey-grade reconstruction.
+
+Migration order and current validation boundaries are tracked in [Unity migration execution plan](UnityProject/Docs/MIGRATION_EXECUTION_PLAN.md). The Unity foundation is not yet a playable build; Unity Editor compilation and Windows player verification remain explicit gates.

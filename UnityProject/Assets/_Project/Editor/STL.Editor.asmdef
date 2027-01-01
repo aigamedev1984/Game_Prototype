@@ -1,0 +1,23 @@
+{
+  "name": "STL.Editor",
+  "rootNamespace": "STL.Editor",
+  "references": [
+    "STL.Adapters.Unity.Core",
+    "STL.Adapters.Unity.Time",
+    "STL.Adapters.Unity.Survival",
+    "STL.Adapters.Unity.Inventory",
+    "STL.Adapters.Unity.Harvesting",
+    "STL.Adapters.Unity.Construction",
+    "STL.Adapters.Unity.Player",
+    "STL.Adapters.Unity.Building"
+  ],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

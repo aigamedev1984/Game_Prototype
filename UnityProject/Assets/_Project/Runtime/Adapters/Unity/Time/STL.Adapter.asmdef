@@ -1,0 +1,16 @@
+{
+  "name": "STL.Adapters.Unity.Time",
+  "rootNamespace": "STL_Adapters_Unity_Time",
+  "references": [
+    "STL.Gameplay.TimeWeather"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,40 @@
+name: Unity Domain Verification
+
+on:
+  pull_request:
+    paths:
+      - "UnityProject/Assets/_Project/Runtime/**"
+      - "UnityProject/Assets/_Project/Editor/**"
+      - "UnityProject/Assets/_Project/Tests/**"
+      - "UnityProject/Packages/**"
+      - "UnityProject/ProjectSettings/**"
+      - "tools/DomainVerification/**"
+      - ".github/workflows/unity-domain-verification.yml"
+  push:
+    paths:
+      - "UnityProject/Assets/_Project/Runtime/**"
+      - "UnityProject/Assets/_Project/Editor/**"
+      - "UnityProject/Assets/_Project/Tests/**"
+      - "UnityProject/Packages/**"
+      - "UnityProject/ProjectSettings/**"
+      - "tools/DomainVerification/**"
+      - ".github/workflows/unity-domain-verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  domain-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5.0.0
+        with:
+          dotnet-version: "8.0.x"
+      - name: Validate modular architecture and offline runtime
+        run: python tools/DomainVerification/verify_unity_architecture.py
+      - name: Run engine-independent domain regression tests
+        run: dotnet run --project tools/DomainVerification/DomainVerification.csproj --configuration Release

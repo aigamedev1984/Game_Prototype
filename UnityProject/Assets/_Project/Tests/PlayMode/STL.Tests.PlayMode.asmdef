@@ -1,0 +1,21 @@
+{
+  "name": "STL.Tests.PlayMode",
+  "rootNamespace": "STL.Tests.PlayMode",
+  "references": [
+    "STL.Adapters.Unity.Core",
+    "STL.Adapters.Unity.Time",
+    "STL.Adapters.Unity.Survival",
+    "STL.Adapters.Unity.Player",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "noEngineReferences": false
+}

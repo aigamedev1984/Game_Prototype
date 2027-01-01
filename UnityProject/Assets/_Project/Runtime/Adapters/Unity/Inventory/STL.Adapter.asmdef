@@ -1,0 +1,16 @@
+{
+  "name": "STL.Adapters.Unity.Inventory",
+  "rootNamespace": "STL_Adapters_Unity_Inventory",
+  "references": [
+    "STL.Gameplay.Inventory"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

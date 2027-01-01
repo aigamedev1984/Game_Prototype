@@ -1,0 +1,16 @@
+{
+  "name": "STL.Adapters.Unity.World",
+  "rootNamespace": "STL_Adapters_Unity_World",
+  "references": [
+    "STL.Core.Contracts"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

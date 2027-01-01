@@ -1,0 +1,17 @@
+{
+  "name": "STL.Adapters.Unity.Survival",
+  "rootNamespace": "STL_Adapters_Unity_Survival",
+  "references": [
+    "STL.Gameplay.Survival",
+    "STL.Adapters.Unity.Time"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

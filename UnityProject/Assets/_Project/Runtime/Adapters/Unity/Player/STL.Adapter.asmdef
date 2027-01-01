@@ -1,0 +1,20 @@
+{
+  "name": "STL.Adapters.Unity.Player",
+  "rootNamespace": "STL_Adapters_Unity_Player",
+  "references": [
+    "STL.Gameplay.Player",
+    "STL.Adapters.Unity.Survival",
+    "STL.Adapters.Unity.Inventory",
+    "STL.Adapters.Unity.Harvesting",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,17 @@
+{
+  "name": "STL.Gameplay.Construction",
+  "rootNamespace": "STL.Gameplay.Construction",
+  "references": [
+    "STL.Core.Contracts",
+    "STL.Gameplay.Inventory"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

@@ -1,0 +1,16 @@
+{
+  "name": "STL.Adapters.Unity.Building",
+  "rootNamespace": "STL_Adapters_Unity_Building",
+  "references": [
+    "STL.Adapters.Unity.Survival"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
