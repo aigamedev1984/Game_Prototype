@@ -47,11 +47,11 @@ Check(harvesting.RegisteredNodeCount == 1, "Harvesting service registered duplic
 var fullInventory = new InventoryState(2);
 Check(fullInventory.TryAdd(idWood, 40, 20), "Harvest test setup failed to fill inventory.");
 Check(harvesting.ApplyHit(nodeId, fullInventory).Outcome == HarvestOutcome.Damaged, "First resource hit should damage node.");
-Check(HarvestingRules.ApplyHit(node, fullInventory).Outcome == HarvestOutcome.Damaged, "Second resource hit should damage node.");
-Check(HarvestingRules.ApplyHit(node, fullInventory).Outcome == HarvestOutcome.InventoryFull, "Final hit must be preserved when inventory is full.");
+Check(harvesting.ApplyHit(nodeId, fullInventory).Outcome == HarvestOutcome.Damaged, "Second resource hit should damage node.");
+Check(harvesting.ApplyHit(nodeId, fullInventory).Outcome == HarvestOutcome.InventoryFull, "Final hit must be preserved when inventory is full.");
 Check(node.HitsRemaining == 1 && !node.IsDepleted, "Full inventory must not deplete the resource node.");
 Check(fullInventory.TryRemove(idWood, 40), "Could not clear inventory for harvest test.");
-var harvested = HarvestingRules.ApplyHit(node, fullInventory);
+var harvested = harvesting.ApplyHit(nodeId, fullInventory);
 Check(harvested.Outcome == HarvestOutcome.Harvested && fullInventory.Count(idWood) == 3,
     "Final harvest should atomically add the configured yield.");
 Check(harvesting.ApplyHit(nodeId, fullInventory).Outcome == HarvestOutcome.Unavailable,
@@ -96,4 +96,4 @@ int variantA = ProceduralVariation.SelectVariant(123UL, buildingId, "appearance-
 int variantB = ProceduralVariation.SelectVariant(123UL, buildingId, "appearance-1", 7);
 Check(variantA == variantB && variantA >= 0 && variantA < 7, "Appearance variation must be deterministic and bounded.");
 
-Console.WriteLine("PASS: deterministic RNG, inventory, world clock, survival rules, immutable local city blueprint, and stable procedural variation.");
+Console.WriteLine("PASS: deterministic RNG, player movement, inventory, harvesting, world clock, survival rules, immutable local city blueprint, and stable procedural variation.");
