@@ -1,4 +1,5 @@
 using STL.Gameplay.Harvesting;
+using STL.Adapters.Unity.Inventory;
 using UnityEngine;
 
 namespace STL.Adapters.Unity.Harvesting
